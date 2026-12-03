@@ -293,8 +293,12 @@ $('#b-hint').addEventListener('click', async () => {
   play.hint = e.best;
   renderPlay();
 });
-$('#b-resign').addEventListener('click', () => {
-  if (confirm('¿Seguro que quieres rendirte?')) endGame('resign');
+let resignTimer = null;
+$('#b-resign').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  if (resignTimer) { clearTimeout(resignTimer); resignTimer = null; b.textContent = '🏳 Rendirse'; endGame('resign'); return; }
+  b.textContent = '¿Seguro? Pulsa otra vez';
+  resignTimer = setTimeout(() => { resignTimer = null; b.textContent = '🏳 Rendirse'; }, 3000);
 });
 
 function endGame(reason) {
