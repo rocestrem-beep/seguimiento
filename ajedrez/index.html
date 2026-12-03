@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alfil · tu entrenador de ajedrez</title>
+<meta name="theme-color" content="#12161d">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">♝&#xFE0E;</span><div><b>Alfil</b><small>tu entrenador de ajedrez</small></div></div>
+  <nav class="tabs">
+    <button data-tab="play" class="on">Jugar</button>
+    <button data-tab="analyze">Analizar</button>
+    <button data-tab="train">Entrenar <span id="due-badge" class="badge hidden"></span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- JUGAR -->
+  <section id="v-play" class="view on">
+    <div id="play-setup" class="setup-wrap">
+      <div class="card hero">
+        <h1>Juega, entiende tus errores y no los repitas.</h1>
+        <ul class="pitch">
+          <li><b>Análisis ilimitado y gratis</b>: el motor funciona en tu propio dispositivo.</li>
+          <li><b>Un entrenador que te explica</b> en español por qué una jugada es mala.</li>
+          <li><b>Tus errores se convierten en ejercicios</b> que se repiten hasta que los dominas.</li>
+        </ul>
+      </div>
+      <div class="card setup">
+        <h2>Nueva partida</h2>
+        <label>Juegas con</label>
+        <div class="seg" id="s-color"><button data-v="w">Blancas</button><button data-v="r">Al azar</button><button data-v="b">Negras</button></div>
+        <label>Nivel del rival: <b id="s-level-name"></b></label>
+        <input type="range" min="1" max="8" step="1" id="s-level">
+        <label>Modo</label>
+        <div class="seg" id="s-mode"><button data-v="coach">Entrenador en vivo</button><button data-v="serious">Partida seria</button></div>
+        <p class="hint" id="s-mode-desc"></p>
+        <button class="primary big" id="s-start">Empezar partida</button>
+      </div>
+    </div>
+
+    <div id="play-game" class="game hidden">
+      <div class="board-col">
+        <div class="player" id="p-top"></div>
+        <div class="board-wrap"><div class="evalbar" id="play-evalbar"><div></div></div><div id="play-board"></div></div>
+        <div class="player" id="p-bot"></div>
+      </div>
+      <div class="side-col">
+        <div id="play-alert"></div>
+        <div class="card coach" id="play-coach"></div>
+        <div class="card">
+          <div class="moves" id="play-moves"></div>
+          <div class="btns">
+            <button id="b-undo">↶ Deshacer</button>
+            <button id="b-hint">💡 Pista</button>
+            <button id="b-flip">⇅ Girar</button>
+            <button id="b-resign">🏳 Rendirse</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALIZAR -->
+  <section id="v-analyze" class="view">
+    <div id="an-home" class="setup-wrap">
+      <div class="card">
+        <h2>Trae tus partidas</h2>
+        <p class="hint">Escribe tu usuario de Lichess o Chess.com. Alfil analiza tus partidas y convierte tus errores en ejercicios.</p>
+        <div class="row">
+          <select id="imp-src"><option value="lichess">Lichess</option><option value="chesscom">Chess.com</option></select>
+          <input id="imp-user" placeholder="Tu usuario" autocomplete="off" autocapitalize="off">
+          <button id="imp-go" class="primary">Buscar</button>
+        </div>
+        <div id="imp-list"></div>
+      </div>
+      <div class="card">
+        <h2>Pegar una partida (PGN)</h2>
+        <textarea id="pgn-in" rows="5" placeholder="1. e4 e5 2. Cf3 …  (pega aquí el PGN)"></textarea>
+        <div class="row">
+          <select id="pgn-color"><option value="w">Yo jugaba con blancas</option><option value="b">Yo jugaba con negras</option></select>
+          <button id="pgn-go" class="primary">Analizar</button>
+        </div>
+        <p class="err" id="pgn-err"></p>
+      </div>
+      <div class="card">
+        <h2>Tus partidas</h2>
+        <div id="hist"></div>
+      </div>
+    </div>
+
+    <div id="an-view" class="game hidden">
+      <div class="board-col">
+        <div class="board-wrap"><div class="evalbar" id="an-evalbar"><div></div></div><div id="an-board"></div></div>
+        <div class="nav">
+          <button data-nav="start" title="Inicio">⏮</button><button data-nav="prev" title="Anterior">◀</button>
+          <button data-nav="next" title="Siguiente">▶</button><button data-nav="end" title="Final">⏭</button>
+        </div>
+        <svg id="an-graph" viewBox="0 0 600 100" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="side-col">
+        <button class="link" id="an-back">← Volver a mis partidas</button>
+        <div class="card" id="an-summary"></div>
+        <div class="card coach" id="an-coach"></div>
+        <div class="card"><div class="moves" id="an-moves"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENTRENAR -->
+  <section id="v-train" class="view">
+    <div class="game">
+      <div class="board-col"><div class="board-wrap"><div id="tr-board"></div></div></div>
+      <div class="side-col">
+        <div class="card coach" id="tr-info"></div>
+        <div class="card" id="tr-stats"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Alfil · prototipo. Motor: Stockfish (GPLv3) · Reglas: chess.js (BSD-2).</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
