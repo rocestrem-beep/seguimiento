@@ -183,6 +183,14 @@ export function review({ fenBefore, uci, before, after }) {
     }[cls]);
   }
 
+  // Máximo 3 notas, sin repetir la mejor jugada dos veces.
+  let out = notes;
+  if (bestSan && notes.some((n) => !n.startsWith('Mejor era') && n.includes(bestSan))) {
+    const line = notes.find((n) => n.startsWith('Mejor era'));
+    out = notes.filter((n) => n !== line);
+  }
+  notes.length = 0;
+  notes.push(...out.slice(0, 3));
   return { cls, loss, isBest, san: es(mv.san), best: before.best, bestSan, notes };
 }
 

@@ -59,13 +59,13 @@ function movesHtml(list, current, startNum = 1) {
     }
     html += '</div>';
   }
-  return html || '<p class="hint">Todavía no hay jugadas.</p>';
+  return html || '<p class="muted">Todavía no hay jugadas.</p>';
 }
 
 function coachCard(r, extra = '') {
   if (!r) return '';
   const c = coach.CLASSES[r.cls];
-  return `<div class="verdict v-${r.cls}"><span class="vi">${c.icon}</span><div><b>${esc(r.san)}</b> · ${c.label}</div></div>
+  return `<div class="verdict v-${r.cls}"><span class="vi">${c.icon}</span><div><b>${esc(r.san)}</b> <span class="cl">${c.label}</span></div></div>
     <ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>${extra}`;
 }
 
@@ -91,9 +91,9 @@ function summaryHtml(s) {
   if (!s) return '';
   return `<div class="stats">
     <div><b>${s.accuracy}%</b><small>precisión</small></div>
-    <div class="c-inaccuracy"><b>${s.inaccuracy}</b><small>imprecisiones</small></div>
-    <div class="c-mistake"><b>${s.mistake}</b><small>errores</small></div>
-    <div class="c-blunder"><b>${s.blunder}</b><small>errores graves</small></div></div>`;
+    <div class="${s.inaccuracy ? 'c-inaccuracy' : ''}"><b>${s.inaccuracy}</b><small>imprecisiones</small></div>
+    <div class="${s.mistake ? 'c-mistake' : ''}"><b>${s.mistake}</b><small>errores</small></div>
+    <div class="${s.blunder ? 'c-blunder' : ''}"><b>${s.blunder}</b><small>errores graves</small></div></div>`;
 }
 
 // ---------- Pestañas ----------
@@ -179,15 +179,16 @@ function renderPlay() {
     last: last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : null,
     marks,
   });
-  const bot = `Alfil · nivel ${play.level} (${LEVELS[play.level].name})`;
   const engineSide = play.userColor === 'w' ? 'b' : 'w';
-  const thinking = !play.over && g.turn() === engineSide ? ' <span class="thinking">pensando…</span>' : '';
+  const thinking = !play.over && g.turn() === engineSide ? '<span class="thinking"><i></i><i></i><i></i></span>' : '';
+  const botHtml = `<span class="av bot">A</span><span class="pname">Alfil</span><span class="pmeta">Nivel ${play.level} · ${LEVELS[play.level].name}</span>${thinking}`;
+  const meHtml = '<span class="av">T</span><span class="pname">Tú</span>';
   const topIsEngine = play.orientation === play.userColor;
-  $('#p-top').innerHTML = topIsEngine ? `🤖 ${bot}${thinking}` : '🙂 Tú';
-  $('#p-bot').innerHTML = topIsEngine ? '🙂 Tú' : `🤖 ${bot}${thinking}`;
+  $('#p-top').innerHTML = topIsEngine ? botHtml : meHtml;
+  $('#p-bot').innerHTML = topIsEngine ? meHtml : botHtml;
 
   const ev = $('#play-evalbar');
-  show(ev, play.coachMode);
+  ev.classList.toggle('off', !play.coachMode);
   if (play.coachMode) setEvalBar(ev, play.evalW, play.orientation);
 
   $('#play-moves').innerHTML = movesHtml(play.moves.map((m) => ({ san: m.san, cls: m.review?.cls })), play.moves.length);
@@ -204,20 +205,20 @@ function renderCoachPanel() {
   const el = $('#play-coach');
   if (play.over) { el.innerHTML = endCardHtml(); return; }
   if (!play.coachMode) {
-    el.innerHTML = '<p class="hint">Partida seria: sin ayudas. Al terminar podrás analizarla jugada a jugada.</p>';
+    el.innerHTML = '<p class="muted">Partida sin ayudas. Al terminar podrás analizarla jugada a jugada.</p>';
     return;
   }
   const lastUser = [...play.moves].reverse().find((m) => m.by === 'user');
   if (!lastUser) {
-    el.innerHTML = `<p class="hint">Haz tu jugada. Te diré qué tal ha ido y por qué.</p>`;
+    el.innerHTML = `<p class="muted">Haz tu jugada. Te diré qué tal ha ido y por qué.</p>`;
     return;
   }
   if (!lastUser.review) {
-    el.innerHTML = `<p class="hint">Analizando ${esc(coach.es(lastUser.san))}…</p>`;
+    el.innerHTML = `<p class="muted">Analizando ${esc(coach.es(lastUser.san))}…</p>`;
     return;
   }
   const bad = ['mistake', 'blunder'].includes(lastUser.review.cls);
-  el.innerHTML = coachCard(lastUser.review, bad ? '<button class="small" id="retry">↶ Deshacer y probar otra</button>' : '');
+  el.innerHTML = coachCard(lastUser.review, bad ? '<div class="actions"><button class="btn" id="retry">Deshacer y probar otra</button></div>' : '');
   $('#retry')?.addEventListener('click', undo);
 }
 
@@ -296,9 +297,12 @@ $('#b-hint').addEventListener('click', async () => {
 let resignTimer = null;
 $('#b-resign').addEventListener('click', (e) => {
   const b = e.currentTarget;
-  if (resignTimer) { clearTimeout(resignTimer); resignTimer = null; b.textContent = '🏳 Rendirse'; endGame('resign'); return; }
-  b.textContent = '¿Seguro? Pulsa otra vez';
-  resignTimer = setTimeout(() => { resignTimer = null; b.textContent = '🏳 Rendirse'; }, 3000);
+  const label = b.querySelector('span');
+  const reset = () => { resignTimer = null; label.textContent = 'Rendirse'; b.classList.remove('warn'); };
+  if (resignTimer) { clearTimeout(resignTimer); reset(); endGame('resign'); return; }
+  label.textContent = '¿Seguro?';
+  b.classList.add('warn');
+  resignTimer = setTimeout(reset, 3000);
 });
 
 function endGame(reason) {
@@ -342,16 +346,15 @@ function endGame(reason) {
 
 function endCardHtml() {
   const { outcome, why, rec, newPuzzles } = play.over;
-  const title = { win: '🏆 ¡Has ganado!', loss: 'Has perdido', draw: '🤝 Tablas' }[outcome];
-  let html = `<h2>${title}</h2><p class="hint">${why}</p>${summaryHtml(rec.summary)}`;
-  if (newPuzzles) html += `<p>📚 ${newPuzzles} ejercicio${newPuzzles > 1 ? 's' : ''} nuevo${newPuzzles > 1 ? 's' : ''} creado${newPuzzles > 1 ? 's' : ''} a partir de tus errores.</p>`;
+  const title = { win: 'Has ganado', loss: 'Has perdido', draw: 'Tablas' }[outcome];
+  let html = `<h1>${title}</h1><p class="sub">${cap(why)}</p>${summaryHtml(rec.summary)}`;
+  if (newPuzzles) html += `<p class="meta">${newPuzzles} ejercicio${newPuzzles > 1 ? 's' : ''} nuevo${newPuzzles > 1 ? 's' : ''} creado${newPuzzles > 1 ? 's' : ''} con tus errores.</p>`;
   if (data.lossStreak >= 3) {
-    html += `<div class="tilt"><b>Llevas ${data.lossStreak} derrotas seguidas.</b> Cuando jugamos con frustración solemos cometer más errores.
-      ¿Qué tal una pausa de 5 minutos o repasar tus ejercicios antes de la siguiente?</div>`;
+    html += `<div class="tilt"><b>Llevas ${data.lossStreak} derrotas seguidas</b>Con frustración se cometen más errores. Prueba una pausa de 5 minutos o repasa tus ejercicios.</div>`;
   }
-  html += `<div class="btns"><button class="primary" id="end-analyze">🔍 Analizar partida</button>
-    ${data.lossStreak >= 3 ? '<button id="end-train">📚 Ir a entrenar</button>' : ''}
-    <button id="end-new">Nueva partida</button></div>`;
+  html += `<div class="actions"><button class="btn primary" id="end-analyze">Analizar partida</button>
+    ${data.lossStreak >= 3 ? '<button class="btn" id="end-train">Entrenar</button>' : ''}
+    <button class="btn" id="end-new">Nueva partida</button></div>`;
   setTimeout(() => {
     $('#end-analyze')?.addEventListener('click', () => { goTab('analyze'); openAnalysis(rec); });
     $('#end-train')?.addEventListener('click', () => goTab('train'));
@@ -369,13 +372,13 @@ let imported = [];
 
 function renderHistory() {
   const el = $('#hist');
-  if (!data.games.length) { el.innerHTML = '<p class="hint">Aún no hay partidas. Juega una o importa las tuyas.</p>'; return; }
+  if (!data.games.length) { el.innerHTML = '<p class="muted">Aún no hay partidas. Juega una o importa las tuyas.</p>'; return; }
   el.innerHTML = data.games.slice(0, 40).map((g, i) => {
     const res = { win: 'win', loss: 'loss', draw: 'draw' }[g.outcome] || '';
     const label = { win: 'Victoria', loss: 'Derrota', draw: 'Tablas' }[g.outcome] || g.result;
     const acc = g.summary ? `<span class="acc">${g.summary.accuracy}%</span>` : '';
-    return `<button class="gitem" data-i="${i}"><span class="res ${res}">${label}</span>
-      <span class="gname">${esc(g.white)} – ${esc(g.black)}<small>${new Date(g.date).toLocaleDateString('es-ES')} · ${esc(g.sourceLabel || (g.source === 'alfil' ? 'Alfil' : g.source))}</small></span>${acc}</button>`;
+    return `<button class="gitem" data-i="${i}"><span class="dot-res ${res}"></span>
+      <span class="gname">${esc(g.white)} – ${esc(g.black)}<small>${label} · ${new Date(g.date).toLocaleDateString('es-ES')} · ${esc(g.sourceLabel || (g.source === 'alfil' ? 'Alfil' : g.source))}</small></span>${acc}</button>`;
   }).join('');
   el.querySelectorAll('.gitem').forEach((b) => b.addEventListener('click', () => openAnalysis(data.games[Number(b.dataset.i)])));
 }
@@ -416,20 +419,20 @@ async function importGames() {
   if (!user) return;
   data.importUser = { src, user };
   save();
-  list.innerHTML = '<p class="hint">Buscando partidas…</p>';
+  list.innerHTML = '<p class="muted">Buscando partidas…</p>';
   try {
     imported = src === 'lichess' ? await fetchLichess(user) : await fetchChessCom(user);
   } catch (e) {
     list.innerHTML = `<p class="err">No he podido traer las partidas (${esc(e.message)}). Revisa el usuario o prueba a pegar el PGN.</p>`;
     return;
   }
-  if (!imported.length) { list.innerHTML = '<p class="hint">No hay partidas recientes para ese usuario.</p>'; return; }
+  if (!imported.length) { list.innerHTML = '<p class="muted">No hay partidas recientes para ese usuario.</p>'; return; }
   list.innerHTML = imported.map((g, i) => {
     const done = data.games.find((x) => x.extId === g.extId);
     const label = { win: 'Victoria', loss: 'Derrota', draw: 'Tablas' }[g.outcome] || '—';
-    return `<button class="gitem" data-i="${i}"><span class="res ${g.outcome || ''}">${label}</span>
-      <span class="gname">${esc(g.white)} – ${esc(g.black)}<small>${new Date(g.date).toLocaleDateString('es-ES')} · ${esc(g.sourceLabel)}</small></span>
-      ${done?.summary ? `<span class="acc">${done.summary.accuracy}%</span>` : '<span class="go">Analizar →</span>'}</button>`;
+    return `<button class="gitem" data-i="${i}"><span class="dot-res ${g.outcome || ''}"></span>
+      <span class="gname">${esc(g.white)} – ${esc(g.black)}<small>${label} · ${new Date(g.date).toLocaleDateString('es-ES')} · ${esc(g.sourceLabel)}</small></span>
+      ${done?.summary ? `<span class="acc">${done.summary.accuracy}%</span>` : '<span class="go">Analizar</span>'}</button>`;
   }).join('');
   list.querySelectorAll('.gitem').forEach((b) => b.addEventListener('click', () => {
     const g = imported[Number(b.dataset.i)];
@@ -538,21 +541,21 @@ function renderAnalysis() {
 
   // Resumen
   const userRv = an.reviews.filter((r, i) => r && plies[i].color === rec.userColor);
-  const head = `<h2>${esc(rec.white)} – ${esc(rec.black)} <small>${esc(rec.result || '')}</small></h2>`;
+  const head = `<h2>${esc(rec.white)} – ${esc(rec.black)}</h2><p class="meta">${esc(rec.result || '')}${rec.sourceLabel ? ' · ' + esc(rec.sourceLabel) : ''}</p>`;
   const prog = analysing
-    ? `<div class="prog"><div style="width:${Math.round((doneCount / total) * 100)}%"></div></div><p class="hint">Analizando jugada ${doneCount} de ${total}…</p>`
-    : (an.newPuzzles ? `<p>📚 ${an.newPuzzles} ejercicio${an.newPuzzles > 1 ? 's' : ''} nuevo${an.newPuzzles > 1 ? 's' : ''} con tus errores. <button class="link" id="an-train">Practicar ahora →</button></p>` : '');
+    ? `<div class="prog"><div style="width:${Math.round((doneCount / total) * 100)}%"></div></div><p class="muted">Analizando jugada ${doneCount} de ${total}…</p>`
+    : (an.newPuzzles ? `<p class="meta">${an.newPuzzles} ejercicio${an.newPuzzles > 1 ? 's' : ''} nuevo${an.newPuzzles > 1 ? 's' : ''} con tus errores. <button class="btn ghost" id="an-train">Practicar</button></p>` : '');
   $('#an-summary').innerHTML = head + summaryHtml(summaryOf(userRv)) + prog;
   $('#an-train')?.addEventListener('click', () => goTab('train'));
 
   // Entrenador
   const coachEl = $('#an-coach');
-  if (!cur) coachEl.innerHTML = '<p class="hint">Posición inicial. Usa ▶ o las flechas del teclado para avanzar, o pulsa una jugada.</p>';
-  else if (!rv) coachEl.innerHTML = `<p class="hint">Analizando ${esc(coach.es(cur.san))}…</p>`;
+  if (!cur) coachEl.innerHTML = '<p class="muted">Posición inicial. Avanza con las flechas o pulsa una jugada.</p>';
+  else if (!rv) coachEl.innerHTML = `<p class="muted">Analizando ${esc(coach.es(cur.san))}…</p>`;
   else {
     const who = cur.color === rec.userColor ? 'Tu jugada' : 'Jugada del rival';
-    const btn = rv.best && !rv.isBest ? `<button class="small" id="an-best">${an.showBest ? '↩ Volver a la partida' : `👁 Ver ${esc(rv.bestSan)} en el tablero`}</button>` : '';
-    coachEl.innerHTML = `<p class="who">${who}</p>` + coachCard(rv, btn);
+    const btn = rv.best && !rv.isBest ? `<div class="actions"><button class="btn" id="an-best">${an.showBest ? 'Volver a la partida' : `Ver ${esc(rv.bestSan)} en el tablero`}</button></div>` : '';
+    coachEl.innerHTML = `<p class="eyebrow">${who}</p>` + coachCard(rv, btn);
     $('#an-best')?.addEventListener('click', () => { an.showBest = !an.showBest; renderAnalysis(); });
   }
 
@@ -628,25 +631,26 @@ function renderTrain() {
   if (!tr.p || (tr.state === 'ask' && tr.p.due > Date.now())) nextPuzzle();
   const p = tr.p;
   const info = $('#tr-info');
+  $('#v-train').classList.toggle('empty', !p);
   if (!p) {
     trBoard.set({ fen: new Chess().fen(), movable: null, last: null, marks: {}, orientation: 'w' });
     info.innerHTML = data.puzzles.length
-      ? '<h2>¡Al día! 🎉</h2><p class="hint">No tienes ejercicios pendientes hoy. Vuelve mañana o juega y analiza más partidas para crear nuevos.</p>'
-      : '<h2>Aún no hay ejercicios</h2><p class="hint">Cada vez que cometas un error en una partida (jugando aquí o importada), se convertirá en un ejercicio para que lo practiques hasta dominarlo.</p>';
+      ? '<h2>Estás al día</h2><p class="muted">No tienes ejercicios pendientes hoy. Vuelve mañana o juega y analiza más partidas para crear nuevos.</p>'
+      : '<h2>Aún no hay ejercicios</h2><p class="muted">Cada vez que cometas un error en una partida (jugando aquí o importada), se convertirá en un ejercicio para que lo practiques hasta dominarlo.</p>';
   } else {
     const side = p.fen.split(' ')[1];
     const marks = {};
     if (tr.state !== 'ask') { marks[p.best.slice(0, 2)] = 'good'; marks[p.best.slice(2, 4)] = 'good'; }
     trBoard.set({ fen: tr.state === 'ask' ? p.fen : tr.fenShown || p.fen, orientation: side, movable: tr.state === 'ask' ? side : null, last: tr.state === 'ask' ? null : tr.last, marks });
-    const head = `<p class="who">${esc(p.source || '')}</p><h2>Juegan ${side === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada</h2>
-      <p class="hint">En la partida jugaste <b>${esc(p.played)}</b> y fue un error.</p>`;
-    if (tr.state === 'ask') info.innerHTML = head + (tr.msg ? `<p class="hint">${tr.msg}</p>` : '') + '<button class="small" id="tr-show">Ver la solución</button>';
+    const head = `<p class="eyebrow">${esc(p.source || '')}</p><h2>Juegan ${side === 'w' ? 'blancas' : 'negras'}. Encuentra la mejor jugada.</h2>
+      <p class="muted">En la partida jugaste <b>${esc(p.played)}</b> y fue un error.</p>`;
+    if (tr.state === 'ask') info.innerHTML = head + (tr.msg ? `<p class="muted">${tr.msg}</p>` : '') + '<div class="actions"><button class="btn" id="tr-show">Ver la solución</button></div>';
     else {
       const ok = tr.state === 'right';
       info.innerHTML = head + `<div class="verdict ${ok ? 'v-best' : 'v-blunder'}"><span class="vi">${ok ? '✓' : '✗'}</span><div>${tr.msg}</div></div>
         <ul class="notes">${(p.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
-        <p class="hint">${ok ? `Volverá dentro de ${INTERVALS[p.box]} día${INTERVALS[p.box] === 1 ? '' : 's'}.` : 'Lo repetirás en unos minutos.'}</p>
-        <button class="primary" id="tr-next">Siguiente →</button>`;
+        <p class="muted">${ok ? `Volverá dentro de ${INTERVALS[p.box]} día${INTERVALS[p.box] === 1 ? '' : 's'}.` : 'Lo repetirás en unos minutos.'}</p>
+        <div class="actions"><button class="btn primary" id="tr-next">Siguiente</button></div>`;
     }
     $('#tr-show')?.addEventListener('click', () => grade(false, `La solución era <b>${esc(p.bestSan)}</b>.`));
     $('#tr-next')?.addEventListener('click', () => { nextPuzzle(); renderTrain(); });
@@ -664,7 +668,7 @@ async function answerPuzzle(uci) {
   tr.last = [uci.slice(0, 2), uci.slice(2, 4)];
   if (uci === p.best) return grade(true, `¡Correcto! <b>${esc(san)}</b> es la mejor jugada.`);
   trBoard.set({ fen: c.fen(), movable: null, last: tr.last, marks: {} });
-  $('#tr-info').insertAdjacentHTML('beforeend', '<p class="hint">Comprobando…</p>');
+  $('#tr-info').insertAdjacentHTML('beforeend', '<p class="muted">Comprobando…</p>');
   const [b, a] = await Promise.all([evalFen(p.fen), evalFen(c.fen())]);
   if (tr.p !== p) return;
   const r = coach.review({ fenBefore: p.fen, uci, before: b, after: a });
@@ -696,11 +700,13 @@ function renderTrainStats() {
   const mastered = data.puzzles.filter((p) => p.box >= 4).length;
   $('#tr-stats').innerHTML = `<h2>Tu progreso</h2>
     <div class="stats">
-      <div><b>${avg}${accs.length ? '%' : ''}</b><small>precisión media (últimas ${accs.length || 0})</small></div>
-      <div><b>${w}/${l}/${d}</b><small>victorias / derrotas / tablas</small></div>
+      <div><b>${avg}${accs.length ? '%' : ''}</b><small>precisión media</small></div>
+      <div><b>${g.length}</b><small>${g.length ? `partidas · ${w} ganadas` : 'partidas'}</small></div>
       <div><b>${due}</b><small>ejercicios para hoy</small></div>
-      <div><b>${mastered}/${data.puzzles.length}</b><small>errores dominados</small></div>
+      <div><b>${mastered}<span class="of">/${data.puzzles.length}</span></b><small>errores dominados</small></div>
     </div>`;
 }
 
 updateDueBadge();
+
+function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
