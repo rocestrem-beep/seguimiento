@@ -184,7 +184,7 @@ export function review({ fenBefore, uci, before, after }) {
   }
 
   // Máximo 3 notas, sin repetir la mejor jugada dos veces.
-  let out = notes;
+  let out = [...notes];
   if (bestSan && notes.some((n) => !n.startsWith('Mejor era') && n.includes(bestSan))) {
     const line = notes.find((n) => n.startsWith('Mejor era'));
     out = notes.filter((n) => n !== line);

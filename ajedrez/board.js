@@ -22,6 +22,7 @@ export class Board {
   }
 
   set(opts) {
+    if (!('anim' in opts)) opts.anim = null;
     Object.assign(this, opts);
     this.sel = null;
     this.render();
@@ -64,6 +65,26 @@ export class Board {
       html += `<div class="${cls.join(' ')}" data-sq="${sq}">${coords}${piece}${dot}</div>`;
     });
     this.el.innerHTML = html;
+    if (this.anim) this._animate(this.anim);
+    this.anim = null;
+  }
+
+  // Desliza la pieza de `from` a `to` (la posición ya está dibujada con la pieza en `to`).
+  _animate([from, to]) {
+    const sqs = this._squares();
+    const a = sqs.indexOf(from);
+    const b = sqs.indexOf(to);
+    const sqEl = this.el.querySelector(`[data-sq="${to}"]`);
+    const pc = sqEl?.querySelector('.pc');
+    if (a < 0 || b < 0 || !pc || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const dx = ((a % 8) - (b % 8)) * 100;
+    const dy = (Math.floor(a / 8) - Math.floor(b / 8)) * 100;
+    sqEl.classList.add('moving');
+    pc.style.transform = `translate(${dx}%, ${dy}%)`;
+    pc.getBoundingClientRect();
+    pc.style.transition = 'transform .16s ease-out';
+    pc.style.transform = '';
+    pc.addEventListener('transitionend', () => sqEl.classList.remove('moving'), { once: true });
   }
 
   _canMove() {
