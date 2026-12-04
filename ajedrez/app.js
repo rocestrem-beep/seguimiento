@@ -139,13 +139,19 @@ function soundFor(san) {
   return 'move';
 }
 
-// ---------- Navegación ----------
-let currentTab = 'play';
-$$('.tabs button').forEach((b) => b.addEventListener('click', () => goTab(b.dataset.tab)));
+// ---------- Navegación: inicio + tres pantallas ----------
+let currentTab = 'home';
+const TITLES = { home: '', play: 'Jugar', analyze: 'Analizar', train: 'Entrenar' };
+$$('[data-go]').forEach((b) => b.addEventListener('click', () => goTab(b.dataset.go)));
+$('#brand').addEventListener('click', () => goTab('home'));
+$('#top-back').addEventListener('click', () => goTab('home'));
 function goTab(tab) {
   currentTab = tab;
-  $$('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   $$('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + tab));
+  $('#top-title').textContent = TITLES[tab];
+  show($('#top-back'), tab !== 'home');
+  show($('#brand'), tab === 'home');
+  if (tab === 'home') renderHome();
   if (tab === 'train') renderTrain();
   if (tab === 'analyze' && !an.rec) renderAnalyzeHome();
   window.scrollTo(0, 0);
@@ -154,8 +160,20 @@ function goTab(tab) {
 function updateDueBadge() {
   const n = data.puzzles.filter((p) => p.due <= Date.now()).length;
   const b = $('#due-badge');
-  b.textContent = n;
+  b.textContent = n === 1 ? '1 pendiente' : `${n} pendientes`;
   show(b, n > 0);
+}
+
+function renderHome() {
+  const due = data.puzzles.filter((p) => p.due <= Date.now()).length;
+  const played = data.games.filter((x) => x.outcome).length;
+  const accs = data.games.filter((x) => x.summary).slice(0, 10).map((x) => x.summary.accuracy);
+  const avg = accs.length ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length) + '%' : '—';
+  $('#tile-train-sub').textContent = due ? `Tienes ${plural(due, 'ejercicio', 'ejercicios')} para hoy` : 'Repasa tus propios errores';
+  $('#home-stats').innerHTML = `<div><b>${played}</b><small>partidas</small></div>
+    <div><b>${avg}</b><small>precisión media</small></div>
+    <div><b>${data.puzzles.filter((p) => p.box >= 4).length}<span class="muted">/${data.puzzles.length}</span></b><small>errores dominados</small></div>`;
+  updateDueBadge();
 }
 
 const soundBtn = $('#b-sound');
@@ -192,15 +210,18 @@ function segInit(id, value, onChange) {
 
 const st = data.settings;
 const MODE_DESC = {
-  coach: 'Tras cada jugada tuya, el entrenador te dice si fue buena y por qué. Puedes pedir pistas.',
-  serious: 'Partida normal, sin ayudas. Al terminar puedes analizarla completa.',
+  coach: 'Después de cada jugada verás si fue buena y por qué. También puedes pedir pistas.',
+  serious: 'Sin pistas ni evaluación. Al terminar podrás analizarla entera.',
 };
 segInit('#s-color', st.color, (v) => { st.color = v; save(); });
 segInit('#s-mode', st.mode, (v) => { st.mode = v; $('#s-mode-desc').textContent = MODE_DESC[v]; save(); });
 $('#s-mode-desc').textContent = MODE_DESC[st.mode];
+const LEVEL_COLORS = ['#2fb47c', '#5bbf6a', '#9cc54a', '#e2c13a', '#f2a43a', '#f2803a', '#ec5a4b', '#c43b6a'];
+const LEVEL_DESC = ['Aprendiendo a mover las piezas.', 'Conoces las reglas y quieres practicar.', 'Juegas de vez en cuando.', 'Juegas a menudo y conoces aperturas.',
+  'Jugador de club con experiencia.', 'Un rival exigente.', 'Muy fuerte: castiga cada error.', 'La fuerza completa del motor.'];
 function renderLevels() {
-  $('#s-levels').innerHTML = LEVELS.slice(1).map((l, i) => `<button data-l="${i + 1}" class="${st.level === i + 1 ? 'on' : ''}"><b>${i + 1}</b><span>${l.name}</span></button>`).join('');
-  $('#s-level-name').textContent = LEVELS[st.level].name;
+  $('#s-levels').innerHTML = LEVELS.slice(1).map((l, i) => `<button data-l="${i + 1}" class="${st.level === i + 1 ? 'on' : ''}"><span class="lv" style="background:${LEVEL_COLORS[i]}">${i + 1}</span><span>${l.name}</span></button>`).join('');
+  $('#s-level-name').textContent = `${LEVELS[st.level].name}: ${LEVEL_DESC[st.level - 1].toLowerCase()}`;
 }
 $('#s-levels').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -261,7 +282,7 @@ function renderPlay() {
 
   const engineSide = play.userColor === 'w' ? 'b' : 'w';
   const thinking = !play.over && g.turn() === engineSide ? '<span class="thinking"><i></i><i></i><i></i></span>' : '';
-  const myTurn = !play.over && g.turn() === play.userColor ? '<span class="turn" title="Tu turno"></span>' : '';
+  const myTurn = !play.over && g.turn() === play.userColor && live ? '<span class="turn">Tu turno</span>' : '';
   const botHtml = playerBar({ name: 'Alfil', meta: `Nivel ${play.level} · ${LEVELS[play.level].name}`, color: engineSide, fen: shown, bot: true, right: thinking });
   const meHtml = playerBar({ name: 'Tú', color: play.userColor, fen: shown, right: myTurn });
   const topIsEngine = play.orientation === play.userColor;
@@ -298,7 +319,7 @@ function renderCoachPanel(live, ply) {
     const m = play.moves[ply - 1];
     const review = m?.review;
     el.innerHTML = `<div class="viewing-note"><span>Viendo ${ply === 0 ? 'la posición inicial' : `la jugada ${Math.ceil(ply / 2)}${ply % 2 ? '' : '…'} ${esc(coach.es(m.san))}`}</span>
-      <button class="btn ghost" id="to-live">Volver a la partida</button></div>${review ? `<div style="margin-top:10px">${coachCard(review)}</div>` : ''}`;
+      <button class="btn link" id="to-live">Volver a la partida</button></div>${review ? `<div style="margin-top:10px">${coachCard(review)}</div>` : ''}`;
     $('#to-live').addEventListener('click', () => { play.view = null; renderPlay(); });
     return;
   }
@@ -664,7 +685,7 @@ function renderAnalysis(anim = null) {
   const userRv = an.reviews.filter((r, i) => r && plies[i].color === userC);
   const prog = analysing
     ? `<div class="prog"><div style="width:${Math.round((doneCount / total) * 100)}%"></div></div><p class="meta">Analizando jugada ${doneCount} de ${total}…</p>`
-    : (an.newPuzzles ? `<p class="meta">${plural(an.newPuzzles, 'ejercicio nuevo', 'ejercicios nuevos')} con tus errores · <button class="btn ghost" id="an-train">Practicar</button></p>` : '');
+    : (an.newPuzzles ? `<p class="meta">${plural(an.newPuzzles, 'ejercicio nuevo', 'ejercicios nuevos')} con tus errores · <button class="btn link" id="an-train">Practicar</button></p>` : '');
   $('#an-summary').innerHTML = summaryHtml(summaryOf(userRv)) + prog;
   $('#an-train')?.addEventListener('click', () => goTab('train'));
 
@@ -752,6 +773,7 @@ function renderTrain() {
   if (!tr.p || (tr.state === 'ask' && tr.p.due > Date.now())) nextPuzzle();
   const p = tr.p;
   const info = $('#tr-info');
+  $('#v-train').classList.toggle('empty', !p);
   if (!p) {
     trBoard.set({ fen: START_FEN, movable: null, last: null, marks: {}, orientation: 'w' });
     $('#t-top').innerHTML = '';
@@ -826,7 +848,7 @@ function renderTrainStats() {
   const avg = accs.length ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length) + '%' : '—';
   const due = data.puzzles.filter((p) => p.due <= Date.now()).length;
   const mastered = data.puzzles.filter((p) => p.box >= 4).length;
-  $('#tr-stats').innerHTML = `<span class="label">Tu progreso</span>
+  $('#tr-stats').innerHTML = `<h3>Tu progreso</h3>
     <div class="stats">
       <div><b>${avg}</b><small>precisión</small></div>
       <div><b>${w}<span class="of">/${g.length}</span></b><small>ganadas</small></div>
@@ -836,4 +858,4 @@ function renderTrainStats() {
 }
 
 renderIdlePlay();
-updateDueBadge();
+goTab('home');
