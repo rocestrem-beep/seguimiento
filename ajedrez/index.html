@@ -99,8 +99,7 @@
       </div>
       <div class="panel">
         <div class="phead"><h2 id="g-title"></h2><span class="tag" id="g-mode"></span></div>
-        <div id="play-coach" class="coach"></div>
-        <div class="moves" id="play-moves"></div>
+        <div class="pbody"><div id="play-coach" class="coach"></div></div>
         <div class="pfoot">
           <div class="navbar" id="play-nav">
             <button data-pnav="start" aria-label="Inicio"><svg><use href="#i-first"/></svg></button>
@@ -109,9 +108,11 @@
             <button data-pnav="end" aria-label="Posición actual"><svg><use href="#i-last"/></svg></button>
           </div>
           <div class="acts">
-            <button id="b-hint"><svg><use href="#i-hint"/></svg>Pista</button>
-            <button id="b-flip"><svg><use href="#i-flip"/></svg>Girar</button>
+            <button id="b-hint"><svg><use href="#i-hint"/></svg><span>Pista</span></button>
+            <button id="b-flip"><svg><use href="#i-flip"/></svg><span>Girar</span></button>
             <button id="b-resign"><svg><use href="#i-flag"/></svg><span>Rendirse</span></button>
+            <button id="end-analyze" class="end primary hidden">Analizar</button>
+            <button id="end-new" class="end hidden">Nueva<span> partida</span></button>
           </div>
         </div>
       </div>

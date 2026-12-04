@@ -151,6 +151,7 @@ function goTab(tab) {
   $('#top-title').textContent = TITLES[tab];
   show($('#top-back'), tab !== 'home');
   show($('#brand'), tab === 'home');
+  updateLock();
   if (tab === 'home') renderHome();
   if (tab === 'train') renderTrain();
   if (tab === 'analyze' && !an.rec) renderAnalyzeHome();
@@ -255,6 +256,7 @@ function startGame() {
   show($('#play-game'), true);
   playSound('move');
   renderPlay();
+  updateLock();
   afterTurnChange();
 }
 
@@ -293,12 +295,6 @@ function renderPlay() {
   ev.classList.toggle('off', !play.coachMode);
   if (play.coachMode) setEvalBar(ev, play.evalW, play.orientation);
 
-  const mv = $('#play-moves');
-  mv.innerHTML = movesHtml(play.moves.map((m) => ({ san: m.san, cls: m.review?.cls })), ply);
-  mv.querySelectorAll('.mv').forEach((el) => el.addEventListener('click', () => { play.view = Number(el.dataset.ply); if (play.view === play.moves.length) play.view = null; renderPlay(); }));
-  if (live) mv.scrollTop = mv.scrollHeight;
-  else mv.querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
-
   const [bStart, bPrev, bNext, bEnd] = $$('#play-nav button');
   bStart.disabled = bPrev.disabled = ply === 0;
   bNext.disabled = live;
@@ -307,6 +303,9 @@ function renderPlay() {
 
   show($('#b-hint'), play.coachMode && !play.over);
   show($('#b-resign'), !play.over);
+  show($('#b-flip'), !play.over);
+  show($('#end-analyze'), !!play.over);
+  show($('#end-new'), !!play.over);
   renderCoachPanel(live, ply);
 }
 
@@ -314,20 +313,33 @@ function renderCoachPanel(live, ply) {
   const el = $('#play-coach');
   if (play.over && live) { el.innerHTML = ''; return renderResult(); }
   $('#play-result')?.remove();
-  if (play.over) renderResult();
   if (!live) {
     const m = play.moves[ply - 1];
     const review = m?.review;
     el.innerHTML = `<div class="viewing-note"><span>Viendo ${ply === 0 ? 'la posición inicial' : `la jugada ${Math.ceil(ply / 2)}${ply % 2 ? '' : '…'} ${esc(coach.es(m.san))}`}</span>
-      <button class="btn link" id="to-live">Volver a la partida</button></div>${review ? `<div style="margin-top:10px">${coachCard(review)}</div>` : ''}`;
+      <button class="btn link" id="to-live">Volver</button></div>${review && play.coachMode ? `<div class="vgap">${shortCard(review)}</div>` : ''}`;
     $('#to-live').addEventListener('click', () => { play.view = null; renderPlay(); });
     return;
   }
-  if (!play.coachMode) { el.innerHTML = ''; return; }
+  if (!play.coachMode) { el.innerHTML = lastMoveText(); return; }
   const lastUser = [...play.moves].reverse().find((m) => m.by === 'user');
   if (!lastUser) { el.innerHTML = '<p class="muted">Haz tu jugada. Te diré qué tal ha ido y por qué.</p>'; return; }
   if (!lastUser.review) { el.innerHTML = `<p class="muted">Analizando ${esc(coach.es(lastUser.san))}…</p>`; return; }
-  el.innerHTML = coachCard(lastUser.review);
+  el.innerHTML = shortCard(lastUser.review);
+}
+
+// En partida, un solo comentario por jugada: lo justo para no tener que desplazar nada.
+function shortCard(r) { return coachCard({ ...r, notes: r.notes.slice(0, 1) }); }
+function lastMoveText() {
+  const m = play.moves[play.moves.length - 1];
+  if (!m) return '<p class="muted">Empieza la partida.</p>';
+  return `<p class="muted">${m.by === 'user' ? 'Has jugado' : 'Alfil ha jugado'} <b class="ink">${esc(coach.es(m.san))}</b></p>`;
+}
+
+// La pantalla de partida no se desplaza: todo cabe en una sola vista.
+function updateLock() {
+  document.body.classList.toggle('lock', currentTab === 'play' && !!play.game);
+  if (document.body.classList.contains('lock')) window.scrollTo(0, 0);
 }
 
 function playNav(where) {
@@ -365,6 +377,7 @@ function applyMove(uci, by) {
   if (by === 'user' && play.coachMode) reviewUserMove(rec);
   if (g.isGameOver()) return endGame();
   renderPlay();
+  updateLock();
   afterTurnChange();
 }
 
@@ -471,28 +484,28 @@ function endGame(reason) {
 function renderResult() {
   const { outcome, why, rec, newPuzzles } = play.over;
   const title = { win: 'Has ganado', loss: 'Has perdido', draw: 'Tablas' }[outcome];
-  let html = `<h1>${title}</h1><p class="muted">${cap(why)}</p>`;
-  if (rec.summary) html += `<div style="margin-top:12px">${summaryHtml(rec.summary)}</div>`;
-  if (newPuzzles) html += `<p class="meta">${plural(newPuzzles, 'ejercicio nuevo', 'ejercicios nuevos')} con tus errores</p>`;
-  if (data.lossStreak >= 3) html += `<div class="tilt"><b>Llevas ${data.lossStreak} derrotas seguidas</b>Con frustración se cometen más errores. Prueba una pausa o repasa tus ejercicios.</div>`;
-  html += `<div class="actions"><button class="btn primary" id="end-analyze">Analizar partida</button><button class="btn" id="end-new">Nueva partida</button></div>`;
+  const acc = rec.summary ? ` · precisión ${rec.summary.accuracy}%` : '';
+  let html = `<div class="res-line"><b>${title}</b><span class="muted">${cap(why)}${acc}</span></div>`;
+  if (data.lossStreak >= 3) html += `<p class="meta">Llevas ${data.lossStreak} derrotas seguidas: quizá toca una pausa.</p>`;
+  else if (newPuzzles) html += `<p class="meta">${plural(newPuzzles, 'ejercicio nuevo', 'ejercicios nuevos')} con tus errores</p>`;
   let box = $('#play-result');
   if (!box) {
     box = document.createElement('div');
     box.id = 'play-result';
     box.className = 'result';
-    $('#play-game .phead').after(box);
+    $('#play-game .pbody').prepend(box);
   }
   box.innerHTML = html;
-  $('#end-analyze').addEventListener('click', () => { goTab('analyze'); openAnalysis(rec); });
-  $('#end-new').addEventListener('click', () => {
+}
+$('#end-analyze').addEventListener('click', () => { goTab('analyze'); openAnalysis(play.over.rec); });
+$('#end-new').addEventListener('click', () => {
     $('#play-result')?.remove();
     play.game = null;
     show($('#play-game'), false);
     show($('#play-setup'), true);
     renderIdlePlay();
-  });
-}
+    updateLock();
+});
 
 // =====================================================================
 // ANALIZAR
