@@ -1,7 +1,6 @@
 // Tablero: pulsar o arrastrar para mover, con coronación.
 import { Chess } from './vendor/chess.js';
 
-const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 const FILES = 'abcdefgh';
 
 export class Board {
@@ -60,7 +59,7 @@ export class Board {
       let coords = '';
       if (idx % 8 === 0) coords += `<em class="rk">${sq[1]}</em>`;
       if (idx >= 56) coords += `<em class="fl">${sq[0]}</em>`;
-      const piece = p ? `<span class="pc ${p.color}">${GLYPH[p.type]}︎</span>` : '';
+      const piece = p ? `<span class="pc c-${p.color} t-${p.type}"></span>` : '';
       const dot = targets.includes(sq) ? `<i class="${p ? 'cap' : 'dot'}"></i>` : '';
       html += `<div class="${cls.join(' ')}" data-sq="${sq}">${coords}${piece}${dot}</div>`;
     });
@@ -97,7 +96,9 @@ export class Board {
       if (!pc) return;
       d.ghost = pc.cloneNode(true);
       d.ghost.classList.add('ghost');
-      d.ghost.style.fontSize = getComputedStyle(pc).fontSize;
+      const r = pc.getBoundingClientRect();
+      d.ghost.style.width = r.width + 'px';
+      d.ghost.style.height = r.height + 'px';
       document.body.appendChild(d.ghost);
       pc.style.opacity = '0.25';
     }
@@ -134,7 +135,7 @@ export class Board {
     const box = document.createElement('div');
     box.className = 'promo';
     box.innerHTML = ['q', 'r', 'b', 'n']
-      .map((t) => `<button data-t="${t}"><span class="pc ${color}">${GLYPH[t]}︎</span></button>`)
+      .map((t) => `<button data-t="${t}"><span class="pc c-${color} t-${t}"></span></button>`)
       .join('');
     box.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
