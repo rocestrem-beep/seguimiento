@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Trivial entre amigos</title>
-<meta name="claude:search" content="Juego de preguntas tipo trivial para cuatro jugadores, en español. Cada ronda recorre seis categorías en orden: entretenimiento, historia, ciencia, geografía, arte y deportes. Una persona lee la pregunta y la respuesta, y toca al personaje de quien ha acertado para sumarle un punto. El fondo cambia de color con la categoría y los personajes están sobre un podio que crece. Quiz, concurso, quesitos, marcador.">
+<meta name="claude:search" content="Juego de preguntas tipo trivial para dos equipos, en español, con cinco opciones por pregunta. Un equipo responde hasta que falla y entonces pasa el turno al otro. Las categorías van rotando: entretenimiento, historia, ciencia, geografía, arte y deportes. El fondo cambia de color con la categoría y los personajes de cada equipo están sobre un podio que crece. Quiz, concurso, test, quesitos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
 <style>
@@ -19,300 +19,337 @@ header{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap}
 h1{font-size:18px;margin:0 auto 0 0}
 header button{padding:0 4px;text-decoration:underline;text-underline-offset:4px}
 header button:disabled{opacity:.5;cursor:default}
-main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,3vh,28px);padding:16px 0}
-#q{font-weight:700;font-size:clamp(27px,5vw,50px);line-height:1.08;margin:0;text-wrap:balance}
-#a{display:block;width:100%;text-align:left;background:var(--card);color:var(--cink);border-radius:14px;padding:16px 20px;min-height:104px}
-#a b{display:block;font-size:clamp(23px,3.6vw,34px);line-height:1.15}
-#a span{display:block;margin-top:6px}
-.cat{display:flex;align-items:center;gap:12px;font-weight:700;font-size:clamp(19px,3vw,26px);line-height:1.1}
-#pie svg{width:60px;display:block}
-.ask{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.ask p{margin:0;font-weight:700;font-size:18px}
-#none{border:2px solid #fff;border-radius:99px;padding:0 20px;font-weight:700;flex:none}
-#pod{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;height:clamp(230px,36vh,330px)}
-#pod button{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
-#pod svg{width:min(88px,90%);display:block;flex:none;transition:transform .15s}
-#pod button:hover svg{transform:translateY(-6px)}
-#pod button:active svg{transform:translateY(-16px)}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 0 14px}
+#q{font-weight:700;font-size:clamp(25px,4.4vw,42px);line-height:1.08;margin:0;text-wrap:balance}
+.cat{display:flex;align-items:center;gap:12px;font-weight:700;font-size:clamp(18px,3vw,24px);line-height:1.1}
+#pie svg{width:44px;display:block}
+#ops{display:grid;gap:8px}
+#ops button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);color:var(--cink);border-radius:12px;padding:8px 14px;min-height:48px;font-size:18px;line-height:1.2;font-weight:700}
+#ops i{font-style:normal;opacity:.65;width:1em;flex:none}
+#ops em{font-style:normal;margin-left:auto;flex:none;font-size:15px}
+#ops button:disabled{cursor:default}
+#ops .off{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffff80}
+#ops .ok{background:#b9f0a5;color:#10300a}
+#ops .ko{background:#22100c;color:#fff}
+.ask{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px}
+.ask p{margin:0;line-height:1.3}.ask b{font-size:19px;display:block}
+#next{border:2px solid #fff;border-radius:99px;padding:0 20px;font-weight:700;flex:none}
+#next.go{background:#fff;color:#22100c}
 body{transition:background .3s}
-.st{width:100%;border-radius:10px 10px 0 0;color:#22100c;padding-top:8px;line-height:1.15;transition:height .35s;overflow:hidden}
-.st strong{display:block;font-size:34px;line-height:1;margin-top:2px}
-.st i{font-style:normal;font-weight:700;font-size:clamp(14px,4vw,20px)}
+#pod{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;height:168px}
+#pod button{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:100%}
+#pod button:disabled{cursor:default}
+.duo{display:flex;gap:10px;flex:none}
+#pod svg{width:66px;display:block;transition:transform .2s}
+.on svg{transform:translateY(-8px)}
+.st{width:100%;border-radius:12px 12px 0 0;background:#ffffff8c;color:#22100c;padding:8px 14px 0;line-height:1.15;transition:height .35s;overflow:hidden;display:flex;justify-content:space-between;text-align:left;gap:8px}
+.on .st{background:#fff}
+.st strong{font-size:40px;line-height:1}
+.st b{display:block;font-size:20px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="app">
 <header><h1>Trivial <span id="n"></span></h1>
-<button id="hide" aria-pressed="false">Tapar respuestas</button><button id="undo">Deshacer</button><button id="new">Nueva partida</button></header>
-<main><div class="cat"><span id="pie"></span><span id="cat"></span></div><p id="q" aria-live="polite"></p><button id="a"></button>
-<div class="ask"><p id="who">¿Quién ha acertado?</p><button id="none">Nadie</button></div></main>
+<button id="undo">Deshacer</button><button id="new">Nueva partida</button></header>
+<main><div class="cat"><span id="pie"></span><span id="cat"></span></div><p id="q"></p><div id="ops"></div>
+<div class="ask"><p id="msg" aria-live="polite"></p><button id="next"></button></div></main>
 <div id="pod"></div>
 </div>
 <script>
 {
-const P=['Arcaitz','Miquel','Andrea','Sonia'],C=['#ffd23f','#7fd6ff','#ffb3d1','#b9f0a5'];
+const P=['Arcaitz','Miquel','Andrea','Sonia'],T=[['Chicos',0,1],['Chicas',2,3]],C=['#ffd23f','#7fd6ff','#ffb3d1','#b9f0a5'];
 const S=['<rect x="14" y="14" width="72" height="66" rx="14"/>','<circle cx="50" cy="46" r="37"/>','<path d="M50 6Q56 6 60 14L90 70Q94 82 82 82H18Q6 82 10 70L40 14Q44 6 50 6Z"/>','<path d="M50 8C62 8 66 18 66 22 78 18 90 28 88 42 86 52 80 54 78 55 86 66 78 80 66 80 56 80 52 76 50 74 48 76 44 80 34 80 22 80 14 66 22 55 20 54 14 52 12 42 10 28 22 18 34 22 34 18 38 8 50 8Z"/>'];
-// [categoría, pregunta, respuesta, dato extra]. Añade siempre al final para no desordenar partidas guardadas.
+// [categoría, pregunta, respuesta correcta, dato extra, y cuatro respuestas falsas]. Añade siempre al final.
 const Q=[
-["H","¿En qué año cayó el Muro de Berlín?","1989","La noche del 9 de noviembre."],
-["H","¿Qué ciudad se llamó antes Bizancio y Constantinopla?","Estambul","Fue capital del Imperio romano de Oriente durante más de mil años."],
-["H","¿Quién fue el primer emperador romano?","Augusto","Julio César nunca llegó a ser emperador."],
-["H","¿En qué año llegó Colón a América?","1492","El mismo año de la toma de Granada."],
-["H","¿Qué reina de Egipto tuvo hijos con Julio César y con Marco Antonio?","Cleopatra VII","Era de una dinastía de origen macedonio."],
-["H","¿Qué volcán sepultó Pompeya?","El Vesubio","En el año 79."],
-["H","¿En qué isla nació Napoleón?","Córcega","Nació en Ajaccio en 1769."],
-["H","¿En qué isla murió Napoleón?","Santa Elena","Desterrado en mitad del Atlántico Sur, en 1821."],
-["H","¿En qué batalla fue derrotado Napoleón definitivamente?","Waterloo","En 1815, en la actual Bélgica."],
-["H","¿Qué rey francés fue guillotinado durante la Revolución?","Luis XVI","En enero de 1793. María Antonieta, en octubre."],
-["H","¿Qué se conmemora en Francia el 14 de julio?","La toma de la Bastilla","Ocurrió en 1789. La prisión solo tenía siete presos."],
-["H","¿Con el asesinato de quién se desencadenó la Primera Guerra Mundial?","El archiduque Francisco Fernando de Austria","En Sarajevo, el 28 de junio de 1914."],
-["H","¿Qué país invadió Alemania para que empezara la Segunda Guerra Mundial en Europa?","Polonia","El 1 de septiembre de 1939."],
-["H","¿Cómo se llamó en clave el desembarco de Normandía?","Operación Overlord","El desembarco en sí era la operación Neptuno."],
-["H","¿Sobre qué dos ciudades japonesas se lanzaron bombas atómicas?","Hiroshima y Nagasaki","El 6 y el 9 de agosto de 1945."],
-["H","¿Quién dirigía la Unión Soviética durante la Segunda Guerra Mundial?","Stalin","Se quedó en el poder hasta su muerte, en 1953."],
-["H","¿Quién fue el último líder de la Unión Soviética?","Mijaíl Gorbachov","Dimitió el 25 de diciembre de 1991."],
-["H","¿En qué año llegó el ser humano a la Luna?","1969","Con el Apolo 11."],
-["H","¿Qué astronauta del Apolo 11 no llegó a pisar la Luna?","Michael Collins","Se quedó en órbita mientras bajaban Armstrong y Aldrin."],
-["C","¿Quién fue el primer ser humano en viajar al espacio?","Yuri Gagarin","El 12 de abril de 1961. El vuelo duró 108 minutos."],
-["C","¿Cómo se llamaba la perra que los soviéticos mandaron al espacio?","Laika","Viajó en el Sputnik 2, en 1957."],
-["H","¿En qué ciudad asesinaron a John F. Kennedy?","Dallas","El 22 de noviembre de 1963."],
-["H","¿Qué presidente de Estados Unidos dimitió por el caso Watergate?","Richard Nixon","En 1974. Es el único que ha dimitido."],
-["H","¿Quién fue el primer presidente de Estados Unidos?","George Washington","Desde 1789 hasta 1797."],
-["H","¿Qué país regaló a Estados Unidos la Estatua de la Libertad?","Francia","La estructura interior es de Gustave Eiffel."],
-["H","¿Qué presidente estadounidense proclamó la emancipación de los esclavos?","Abraham Lincoln","Entró en vigor en 1863."],
-["H","¿Cuántos años estuvo preso Nelson Mandela: 17, 27 o 37?","27 años","Salió en 1990 y fue presidente en 1994."],
-["H","¿Contra qué imperio luchó Gandhi por la independencia de la India?","El Imperio británico","La India se independizó en 1947."],
-["H","¿Qué dinastía china levantó la mayor parte de la Gran Muralla que vemos hoy?","La dinastía Ming","Los tramos más antiguos son muy anteriores."],
-["H","¿Qué emperador chino se enterró con un ejército de terracota?","Qin Shi Huang","Lo encontraron unos campesinos en 1974."],
-["H","¿Quién fundó el Imperio mongol?","Gengis Kan","Su nombre de nacimiento era Temuyín."],
-["H","¿Qué mercader veneciano contó sus viajes a la corte de Kublai Kan?","Marco Polo","Dictó el libro a un compañero de celda en Génova."],
-["H","¿Qué pueblo construyó Machu Picchu?","Los incas","En el siglo XV."],
-["H","¿Cuál era la capital del Imperio azteca?","Tenochtitlan","Estaba donde hoy está Ciudad de México."],
-["H","¿Quién conquistó el Imperio inca?","Francisco Pizarro","Capturó a Atahualpa en 1532."],
-["H","¿Quién lideraba la expedición que empezó la primera vuelta al mundo?","Fernando de Magallanes","Murió en Filipinas, a mitad de viaje."],
-["H","¿Quién completó la primera vuelta al mundo tras morir Magallanes?","Juan Sebastián Elcano","Era de Getaria. Volvieron 18 hombres en la nao Victoria."],
-["H","¿Qué tratado repartió el mundo entre Castilla y Portugal?","El Tratado de Tordesillas","Se firmó en 1494."],
-["H","¿En qué año empezó la Guerra Civil española?","1936","Terminó el 1 de abril de 1939."],
-["H","¿En qué año murió Franco?","1975","El 20 de noviembre."],
-["H","¿En qué año se aprobó en referéndum la Constitución española?","1978","El 6 de diciembre."],
-["H","¿Quién entró a tiros en el Congreso español el 23 de febrero de 1981?","Antonio Tejero","Los agujeros de bala siguen en el techo."],
-["H","¿Quién fue el primer presidente del Gobierno elegido en democracia tras Franco?","Adolfo Suárez","Ganó las elecciones de junio de 1977."],
-["H","¿Qué ciudad vasca bombardeó la Legión Cóndor en abril de 1937?","Gernika","Picasso pintó el cuadro ese mismo año."],
-["D","¿En qué año se celebraron los Juegos Olímpicos de Barcelona?","1992","Ese año también fue la Expo de Sevilla."],
-["H","¿Quién fue el último rey musulmán de Granada?","Boabdil","Entregó la ciudad el 2 de enero de 1492."],
-["H","¿En qué año llegaron los musulmanes a la península ibérica?","711","Con Táriq, que dio nombre a Gibraltar."],
-["H","¿Cuál era el nombre real del Cid Campeador?","Rodrigo Díaz de Vivar","Murió en Valencia en 1099."],
-["H","¿Qué rey español mandó construir El Escorial?","Felipe II","Tardó unos 21 años en construirse."],
-["H","¿Contra qué país envió Felipe II la Armada Invencible?","Inglaterra","En 1588. Las tormentas hicieron el resto."],
-["H","¿De quién era hija Juana la Loca?","De los Reyes Católicos","Y fue la madre de Carlos V."],
-["H","¿Qué dinastía reinaba en España antes de los Borbones?","Los Austrias, o Habsburgo","Acabó con Carlos II, que murió en 1700 sin hijos."],
-["H","¿Qué general cartaginés cruzó los Alpes con elefantes?","Aníbal","Para atacar Roma, en el 218 a. C."],
-["H","¿Qué ciudad celtíbera resistió años a Roma, hasta el 133 a. C.?","Numancia","Está al lado de Soria."],
-["H","¿Qué esclavo y gladiador lideró una gran rebelión contra Roma?","Espartaco","Entre el 73 y el 71 a. C."],
-["H","¿En qué día del calendario romano asesinaron a Julio César?","En los idus de marzo","El 15 de marzo del 44 a. C."],
-["H","¿Cómo se llama la piedra que permitió descifrar los jeroglíficos?","La piedra de Rosetta","Está en el Museo Británico."],
-["H","¿De qué faraón descubrió la tumba Howard Carter en 1922?","Tutankamón","Reinó de niño y murió con unos 18 o 19 años."],
-["H","¿Quién fue maestro de Alejandro Magno?","Aristóteles","Que a su vez fue alumno de Platón."],
-["H","¿Qué ciudad griega era famosa por su educación militar desde niños?","Esparta","La agogé empezaba a los siete años."],
-["D","¿Qué distancia recorre un maratón, inspirado en una batalla griega?","42,195 kilómetros","La batalla de Maratón fue en el 490 a. C."],
-["H","¿Qué enfermedad mató a buena parte de Europa en el siglo XIV?","La peste negra","Murió entre un tercio y la mitad de la población."],
-["H","¿Cuánto duró la guerra de los Cien Años?","116 años","De 1337 a 1453, con treguas."],
-["H","¿Qué heroína francesa murió en la hoguera en Ruan?","Juana de Arco","En 1431, con unos 19 años."],
-["H","¿Cuántas esposas tuvo Enrique VIII de Inglaterra?","Seis","Mandó decapitar a dos."],
-["H","¿Quién clavó, según la tradición, 95 tesis en la puerta de una iglesia?","Martín Lutero","En Wittenberg, en 1517."],
-["H","¿Quién inventó la imprenta de tipos móviles en Europa?","Johannes Gutenberg","Hacia 1450, en Maguncia."],
-["C","¿Qué científico fue juzgado por la Inquisición por decir que la Tierra gira alrededor del Sol?","Galileo Galilei","En 1633. Pasó el resto de su vida en arresto domiciliario."],
-["H","¿En qué año se hundió el Titanic?","1912","En su primer viaje."],
-["H","¿En qué año fue el accidente nuclear de Chernóbil?","1986","El 26 de abril, en la actual Ucrania."],
-["H","¿Cómo se apellidaba la última dinastía de zares de Rusia?","Románov","Nicolás II y su familia fueron ejecutados en 1918."],
-["H","¿Qué místico siberiano se ganó la confianza de la última zarina?","Rasputín","Fue asesinado en diciembre de 1916."],
-["H","¿Qué revolución triunfó en Cuba el 1 de enero de 1959?","La Revolución cubana de Fidel Castro","Batista huyó esa misma noche."],
-["H","¿En qué país nació el Che Guevara?","Argentina","Nació en Rosario y murió en Bolivia."],
-["H","¿A quién derrocó Pinochet en Chile en 1973?","A Salvador Allende","El 11 de septiembre."],
-["H","¿Qué revolución de 1974 acabó con la dictadura en Portugal?","La Revolución de los Claveles","El 25 de abril."],
-["H","¿En qué se dividió Checoslovaquia en 1993?","República Checa y Eslovaquia","Se le llamó el divorcio de terciopelo."],
-["H","¿Qué mujer fue primera ministra británica entre 1979 y 1990?","Margaret Thatcher","La apodaban la Dama de Hierro."],
-["C","¿Quién fue la primera persona en ganar dos premios Nobel?","Marie Curie","Uno de Física y otro de Química."],
-["C","¿Quién descubrió la penicilina?","Alexander Fleming","En 1928, por un cultivo contaminado con moho."],
-["H","¿Qué matemático ayudó a descifrar la máquina Enigma de los nazis?","Alan Turing","Trabajaba en Bletchley Park."],
-["G","¿Qué canal une el mar Rojo con el Mediterráneo?","El canal de Suez","Se inauguró en 1869."],
-["H","¿Qué dos bandos se enfrentaron en la guerra civil de Estados Unidos?","La Unión y la Confederación","El Norte y el Sur, de 1861 a 1865."],
-["H","¿Qué pueblo nórdico llegó a América unos 500 años antes que Colón?","Los vikingos","Hay restos en Terranova, Canadá."],
-["H","¿Qué territorio vendió Rusia a Estados Unidos en 1867?","Alaska","Por 7,2 millones de dólares."],
-["H","¿Cuándo entraron en circulación los billetes y monedas de euro?","En 2002","El 1 de enero."],
-["D","¿Qué selección ganó el Mundial de fútbol de 2026?","España","1-0 a Argentina en la prórroga."],
-["D","¿Quién marcó el gol de la final del Mundial de 2026?","Ferran Torres","En el minuto 106."],
-["D","¿Quién fue el máximo goleador del Mundial de 2026?","Kylian Mbappé","Con 10 goles."],
-["E","¿Qué país ganó Eurovisión 2026?","Bulgaria","Dara, con «Bangaranga». Fue su primera victoria."],
-["E","¿En qué ciudad se celebró Eurovisión 2026?","Viena","Austria había ganado en 2025 con JJ."],
-["E","¿Qué película ganó el Óscar a mejor película en 2026?","Una batalla tras otra","De Paul Thomas Anderson."],
-["E","¿Quién ganó el Óscar a mejor actor en 2026?","Michael B. Jordan","Por «Los pecadores»."],
-["C","¿Cómo se llamó la misión que en 2026 volvió a llevar astronautas alrededor de la Luna?","Artemis II","Primer viaje tripulado hasta allí desde 1972."],
-["H","¿Quién ganó el Nobel de la Paz de 2026?","Navi Pillay","Jurista sudafricana, antes al frente de Derechos Humanos en la ONU."],
-["H","¿Quién ganó el Nobel de la Paz de 2025?","María Corina Machado","Líder opositora venezolana."],
-["D","¿Qué equipo ganó la Champions de 2026?","El Paris Saint-Germain","Al Arsenal, en los penaltis."],
-["D","¿Quién ganó el Tour de Francia de 2026?","Tadej Pogačar","Fue su quinto Tour e igualó el récord."],
-["H","¿Qué nombre eligió el papa que sucedió a Francisco?","León XIV","Robert Prevost, nacido en Chicago. Elegido en mayo de 2025."],
-["H","¿De qué museo robaron joyas de la corona francesa en octubre de 2025?","Del Louvre","Tardaron menos de ocho minutos."],
-["H","¿Qué día de 2025 se quedó España sin luz?","El 28 de abril","El apagón afectó también a Portugal."],
-["G","¿Cuál es el país más poblado del mundo?","La India","Superó a China en 2023."],
-["G","¿Cuál es el país más grande del mundo?","Rusia","Tiene once husos horarios."],
-["G","¿Cuál es el país más pequeño del mundo?","Ciudad del Vaticano","Menos de medio kilómetro cuadrado."],
-["G","¿Cuál es la capital de Australia?","Canberra","Ni Sídney ni Melbourne: se construyó para no elegir entre las dos."],
-["G","¿Cuál es la capital de Turquía?","Ankara","Lo es desde 1923."],
-["C","¿Cuántos huesos tiene un adulto?","206","Un bebé nace con bastantes más, que luego se fusionan."],
-["C","¿Cuántos corazones tiene un pulpo?","Tres","Y la sangre azul."],
-["C","¿Cuál es el planeta más grande del sistema solar?","Júpiter","Caben más de mil Tierras dentro."],
-["A","¿Quién pintó «La noche estrellada»?","Vincent van Gogh","Desde un sanatorio en Saint-Rémy, en 1889."],
-["A","¿En qué museo está «Las meninas»?","En el Museo del Prado","Velázquez lo pintó en 1656."],
-["A","¿Quién escribió «Cien años de soledad»?","Gabriel García Márquez","Se publicó en 1967."],
-["A","¿Quién pintó el techo de la Capilla Sixtina?","Miguel Ángel","Entre 1508 y 1512, y él se consideraba escultor."],
-["C","¿Qué metal es líquido a temperatura ambiente?","El mercurio","Se congela a unos 39 grados bajo cero."],
-["G","¿Qué país tiene más islas del mundo?","Suecia","Más de 200.000, casi todas deshabitadas."],
-["H","¿En qué país se inventó el papel?","China","Hace unos dos mil años."],
-["E","¿Qué grupo cantaba «Bohemian Rhapsody»?","Queen","Dura casi seis minutos y salió en 1975."],
-["E","¿Quién dirigió «Tiburón», «E.T.» y «Parque Jurásico»?","Steven Spielberg","«Tiburón» se estrenó en 1975."],
-["E","¿De qué ciudad inglesa eran los Beatles?","Liverpool","Tocaron casi 300 veces en The Cavern."],
-["E","¿Qué actor hacía de Jack en «Titanic»?","Leonardo DiCaprio","Ganó su primer Óscar mucho después, por «El renacido»."],
-["E","¿Cómo se llama el continente ficticio donde transcurre casi todo «Juego de tronos»?","Poniente","Westeros en la versión original."],
-["E","¿Qué cantante lanzó «Thriller»?","Michael Jackson","Suele citarse como el disco más vendido de la historia."],
-["E","¿En qué ciudad ficticia viven los Simpson?","Springfield","La serie empezó en 1989."],
-["E","¿Quién dirigió «Mujeres al borde de un ataque de nervios»?","Pedro Almodóvar","Es de 1988."],
-["E","¿Qué profesor de química fabrica droga en «Breaking Bad»?","Walter White","Lo interpreta Bryan Cranston."],
-["E","¿Qué cantante española publicó «El mal querer»?","Rosalía","En 2018. Era su trabajo de fin de estudios."],
-["E","¿Cómo se llama la cafetería de «Friends»?","Central Perk","Es un juego de palabras con Central Park."],
-["E","¿De qué color es la pastilla que elige Neo en «Matrix»?","Roja","La azul lo habría devuelto a su vida normal."],
-["E","¿De qué pintor son las caretas de «La casa de papel»?","Salvador Dalí","La canción que popularizó la serie fue «Bella ciao»."],
-["E","¿Quién interpretó a Vito Corleone en «El padrino»?","Marlon Brando","Rechazó el Óscar que ganó por el papel."],
-["E","¿Qué grupo sueco ganó Eurovisión con «Waterloo»?","ABBA","En 1974."],
-["E","¿Cuál fue el primer largometraje de animación de Disney?","Blancanieves y los siete enanitos","Se estrenó en 1937."],
-["E","¿Qué cantante puertorriqueño publicó «Un verano sin ti»?","Bad Bunny","En 2022."],
-["E","¿Cómo se llama el vaquero de «Toy Story»?","Woody","Fue el primer largometraje hecho entero por ordenador."],
-["E","¿Quién compuso la música de «La guerra de las galaxias»?","John Williams","También la de «Indiana Jones» y la de «Tiburón»."],
-["E","¿Qué cantante es conocida como la Reina del Soul?","Aretha Franklin","Suya es la versión famosa de «Respect»."],
-["E","¿En qué país se rodó casi toda la trilogía de «El señor de los anillos»?","Nueva Zelanda","La dirigió Peter Jackson."],
-["E","¿Qué cantante colombiana puso voz al «Waka Waka» del Mundial de 2010?","Shakira","El Mundial fue en Sudáfrica."],
-["E","¿Qué película coreana ganó el Óscar a mejor película en 2020?","Parásitos","Fue la primera de habla no inglesa en conseguirlo."],
-["E","¿Quién dirigió «Psicosis»?","Alfred Hitchcock","La sangre de la ducha era sirope de chocolate."],
-["C","¿Cuál es el símbolo químico del oro?","Au","Viene del latín «aurum»."],
-["C","¿Qué gas absorben las plantas para hacer la fotosíntesis?","Dióxido de carbono","Y liberan oxígeno."],
-["C","¿Cuál es el animal más grande que ha existido, que se sepa?","La ballena azul","Puede llegar a unos 30 metros."],
-["C","¿Quién formuló la teoría de la relatividad?","Albert Einstein","El Nobel, en cambio, se lo dieron por el efecto fotoeléctrico."],
-["C","¿Qué planeta es el más cercano al Sol?","Mercurio","Aun así, Venus es más caliente."],
-["C","¿Cuál es el órgano más grande del cuerpo humano?","La piel","En un adulto ronda los dos metros cuadrados."],
-["C","¿Cuál es el único mamífero capaz de volar de verdad?","El murciélago","Las ardillas voladoras solo planean."],
-["C","¿Cuántas patas tiene una araña?","Ocho","Por eso no es un insecto."],
-["C","¿Quién escribió «El origen de las especies»?","Charles Darwin","Se publicó en 1859."],
-["C","¿Cuánto tarda la luz del Sol en llegar a la Tierra?","Unos ocho minutos","Algo más de 8 minutos y 20 segundos."],
-["C","¿Qué órgano produce la insulina?","El páncreas","La insulina regula el azúcar en sangre."],
-["C","¿Cuál es el animal terrestre más rápido?","El guepardo","Puede superar los 100 kilómetros por hora."],
-["C","¿Qué elemento químico tiene el número atómico 1?","El hidrógeno","Es el más abundante del universo."],
-["C","¿Qué parte de la célula contiene la mayor parte del ADN?","El núcleo","Hay un poco también en las mitocondrias."],
-["C","¿Quién enunció la ley de la gravitación universal?","Isaac Newton","La publicó en 1687."],
-["C","¿Cuántos dientes tiene un adulto, con las muelas del juicio?","32","De niños tenemos 20 dientes de leche."],
-["C","¿Qué ave pone el huevo más grande?","El avestruz","Pesa alrededor de kilo y medio."],
-["C","¿De qué está hecho un diamante?","De carbono","Igual que la mina de un lápiz."],
-["G","¿Cuál es la montaña más alta del mundo?","El Everest","8.849 metros."],
-["G","¿Cuál es el pico más alto de España?","El Teide","3.715 metros, en Tenerife."],
-["G","¿Cuál es el río más caudaloso del mundo?","El Amazonas","Lleva más agua que los siete siguientes juntos."],
-["G","¿Cuál es el río más largo que discurre entero por España?","El Ebro","El Tajo es más largo, pero acaba en Portugal."],
-["G","¿Cuál es la capital de Canadá?","Ottawa","Toronto es la ciudad más poblada."],
-["G","¿Cuál es la capital de Brasil?","Brasilia","Se inauguró en 1960."],
-["G","¿Cuál es la capital de Marruecos?","Rabat","Casablanca es más grande."],
-["G","¿Cuál es el desierto cálido más grande del mundo?","El Sáhara","Ocupa más de nueve millones de kilómetros cuadrados."],
-["G","¿Cuál es el océano más grande?","El Pacífico","Ocupa casi un tercio de la superficie del planeta."],
-["G","¿Qué estrecho separa España de Marruecos?","El de Gibraltar","Unos 14 kilómetros en el punto más estrecho."],
-["G","¿En qué país está Petra?","Jordania","La ciudad está tallada en roca rojiza."],
-["G","¿En qué país está el Kilimanjaro?","Tanzania","Es la montaña más alta de África."],
-["G","¿A qué país pertenece Groenlandia?","A Dinamarca","Es un territorio autónomo del reino."],
-["G","¿Qué país tiene forma de bota?","Italia","Y dentro tiene dos países: San Marino y el Vaticano."],
-["G","¿Qué capital europea cruza el Danubio y une Buda con Pest?","Budapest","Las ciudades se unieron en 1873."],
-["G","¿Cuál es la comunidad autónoma más extensa de España?","Castilla y León","Es más grande que Portugal."],
-["G","¿Cuál es el lago más profundo del mundo?","El lago Baikal","Está en Siberia y supera los 1.600 metros."],
-["G","¿Cuál es la capital de Nueva Zelanda?","Wellington","Auckland es la más poblada."],
-["G","¿Con qué dos países limita Andorra?","España y Francia","Sus dos copríncipes son el presidente francés y el obispo de Urgell."],
-["G","¿Qué país sudamericano tiene costa en el Pacífico y en el Caribe?","Colombia","Es el único de Sudamérica."],
-["G","¿Cuál es la isla más grande del Mediterráneo?","Sicilia","La segunda es Cerdeña."],
-["A","¿Quién pintó la «Mona Lisa»?","Leonardo da Vinci","La robaron del Louvre en 1911 y tardó dos años en aparecer."],
-["A","¿Quién escribió «Don Quijote de la Mancha»?","Miguel de Cervantes","La primera parte es de 1605."],
-["A","¿Cómo se llama el caballo de don Quijote?","Rocinante","El burro de Sancho se conoce como el rucio."],
-["A","¿Quién escribió «Romeo y Julieta»?","William Shakespeare","Transcurre en Verona."],
-["A","¿En qué museo está el «Guernica»?","En el Reina Sofía","Antes estuvo décadas en el MoMA de Nueva York."],
-["A","¿Quién pintó «El grito»?","Edvard Munch","Era noruego e hizo varias versiones."],
-["A","¿Quién pintó «La persistencia de la memoria», la de los relojes blandos?","Salvador Dalí","En 1931. Es mucho más pequeña de lo que la gente cree."],
-["A","¿Qué arquitecto diseñó la Sagrada Familia?","Antoni Gaudí","Murió en 1926, atropellado por un tranvía."],
-["A","¿Quién escribió «1984»?","George Orwell","De ahí viene el Gran Hermano."],
-["A","¿Quién escribió «La casa de Bernarda Alba»?","Federico García Lorca","La terminó en 1936, poco antes de que lo asesinaran."],
-["A","¿Quién esculpió el «David» que está en Florencia?","Miguel Ángel","Mide más de cinco metros."],
-["A","¿Quién pintó «El nacimiento de Venus»?","Sandro Botticelli","Está en los Uffizi, en Florencia."],
-["A","¿Quién pintó «Los fusilamientos del 3 de mayo»?","Francisco de Goya","Está en el Prado."],
-["A","¿Quién escribió «La Odisea», según la tradición?","Homero","Cuenta el regreso de Ulises a Ítaca."],
-["A","¿Qué detective creó Arthur Conan Doyle?","Sherlock Holmes","Vivía en el 221B de Baker Street."],
-["A","¿Quién escribió «Frankenstein»?","Mary Shelley","Lo empezó con 18 años."],
-["A","¿En qué se despierta convertido Gregor Samsa en «La metamorfosis»?","En un insecto","La escribió Franz Kafka."],
-["A","¿Qué pintora mexicana es famosa por sus autorretratos?","Frida Kahlo","Estuvo casada con Diego Rivera."],
-["A","¿Quién escribió «Orgullo y prejuicio»?","Jane Austen","Se publicó en 1813 sin su nombre."],
-["A","¿Qué escritora creó al detective Hércules Poirot?","Agatha Christie","También a Miss Marple."],
-["A","¿Qué movimiento artístico fundaron Picasso y Braque?","El cubismo","Hacia 1907."],
-["A","¿Quién pintó «El jardín de las delicias»?","El Bosco","Está en el Prado."],
-["A","¿Quién escribió «El principito»?","Antoine de Saint-Exupéry","Era aviador y desapareció en un vuelo en 1944."],
-["A","¿Qué arquitecto diseñó el Guggenheim de Bilbao?","Frank Gehry","Se inauguró en 1997."],
-["D","¿Cuántos jugadores de cada equipo hay en la pista en baloncesto?","Cinco","En la NBA y en la FIBA."],
-["D","¿Quién ganó 14 veces Roland Garros?","Rafa Nadal","La primera, en 2005."],
-["D","¿Quién tiene el récord del mundo de los 100 metros lisos?","Usain Bolt","9,58 segundos, en Berlín en 2009."],
-["D","¿Qué selección ha ganado más Mundiales de fútbol masculino?","Brasil","Tiene cinco."],
-["D","¿En qué ciudad se celebraron los primeros Juegos Olímpicos modernos?","Atenas","En 1896."],
-["D","¿En qué ciudad fueron los Juegos Olímpicos de 2024?","París","La ceremonia de apertura fue en el Sena."],
-["D","¿Quién marcó el gol de España en la final del Mundial de 2010?","Andrés Iniesta","En el minuto 116, contra Países Bajos."],
-["D","¿Cuántos anillos tiene el símbolo olímpico?","Cinco","Representan la unión de los cinco continentes."],
-["D","¿En qué deporte destacó Michael Phelps?","Natación","Ganó 28 medallas olímpicas, 23 de oro."],
-["D","¿Cuántas casillas tiene un tablero de ajedrez?","64","Ocho por ocho."],
-["D","¿Qué pieza del ajedrez puede saltar por encima de otras?","El caballo","Se mueve en forma de L."],
-["D","¿Qué piloto español ganó dos Mundiales de Fórmula 1?","Fernando Alonso","En 2005 y 2006, con Renault."],
-["D","¿Con qué equipo de la NBA ganó Michael Jordan sus seis anillos?","Chicago Bulls","Entre 1991 y 1998."],
-["D","¿En qué ciudad se corren los sanfermines?","Pamplona","Empiezan el 6 de julio."],
-["D","¿Qué selección ganó el Mundial femenino de fútbol de 2023?","España","1-0 a Inglaterra, con gol de Olga Carmona."],
-["D","¿Qué color de maillot lleva el líder del Tour de Francia?","Amarillo","En el Giro es rosa y en la Vuelta, rojo."],
-["D","¿Cuántas cartas tiene una baraja de póquer, sin comodines?","52","Trece de cada palo."],
-["D","¿Qué bebida lleva ron, menta, lima, azúcar y soda?","El mojito","Es de Cuba."],
-["D","¿En qué deporte se puede hacer un «hole in one»?","En el golf","Es meter la bola en el hoyo de un solo golpe."],
-["D","¿De qué país es originario el judo?","De Japón","Lo creó Jigoro Kano en 1882."],
-["D","¿Qué cuatro torneos forman el Grand Slam de tenis?","Australia, Roland Garros, Wimbledon y US Open","Solo Wimbledon se juega sobre hierba."],
-["D","¿Qué ingrediente principal lleva el hummus?","Garbanzos","Con tahini, limón y ajo."]
+["H","¿En qué año cayó el Muro de Berlín?","1989","La noche del 9 de noviembre.","1987","1991","1985","1993"],
+["H","¿Qué ciudad se llamó antes Bizancio y Constantinopla?","Estambul","Fue capital del Imperio romano de Oriente durante más de mil años.","Atenas","Alejandría","Damasco","Tesalónica"],
+["H","¿Quién fue el primer emperador romano?","Augusto","Julio César nunca llegó a ser emperador.","Julio César","Nerón","Tiberio","Calígula"],
+["H","¿En qué año llegó Colón a América?","1492","El mismo año de la toma de Granada.","1482","1498","1502","1512"],
+["H","¿Qué reina de Egipto tuvo hijos con Julio César y con Marco Antonio?","Cleopatra VII","Era de una dinastía de origen macedonio.","Nefertiti","Hatshepsut","Berenice IV","Arsínoe II"],
+["H","¿Qué volcán sepultó Pompeya?","El Vesubio","En el año 79.","El Etna","El Estrómboli","El Teide","El Santorini"],
+["H","¿En qué isla nació Napoleón?","Córcega","Nació en Ajaccio en 1769.","Cerdeña","Elba","Sicilia","Malta"],
+["H","¿En qué isla murió Napoleón?","Santa Elena","Desterrado en mitad del Atlántico Sur, en 1821.","Elba","Córcega","Madeira","Santa Lucía"],
+["H","¿En qué batalla fue derrotado Napoleón definitivamente?","Waterloo","En 1815, en la actual Bélgica.","Austerlitz","Leipzig","Trafalgar","Borodinó"],
+["H","¿Qué rey francés fue guillotinado durante la Revolución?","Luis XVI","En enero de 1793. María Antonieta, en octubre.","Luis XIV","Luis XV","Luis XVIII","Carlos X"],
+["H","¿Qué se conmemora en Francia el 14 de julio?","La toma de la Bastilla","Ocurrió en 1789. La prisión solo tenía siete presos.","La ejecución de Luis XVI","La coronación de Napoleón","El fin de la Segunda Guerra Mundial","La batalla de Verdún"],
+["H","¿Con el asesinato de quién se desencadenó la Primera Guerra Mundial?","El archiduque Francisco Fernando de Austria","En Sarajevo, el 28 de junio de 1914.","El zar Nicolás II","El káiser Guillermo II","El emperador Francisco José","El rey Alejandro de Serbia"],
+["H","¿Qué país invadió Alemania para que empezara la Segunda Guerra Mundial en Europa?","Polonia","El 1 de septiembre de 1939.","Francia","Bélgica","Checoslovaquia","Dinamarca"],
+["H","¿Cómo se llamó en clave el desembarco de Normandía?","Operación Overlord","El desembarco en sí era la operación Neptuno.","Operación Barbarroja","Operación Market Garden","Operación Antorcha","Operación León Marino"],
+["H","¿Sobre qué dos ciudades japonesas se lanzaron bombas atómicas?","Hiroshima y Nagasaki","El 6 y el 9 de agosto de 1945.","Tokio y Osaka","Kioto y Nagasaki","Hiroshima y Kobe","Tokio y Yokohama"],
+["H","¿Quién dirigía la Unión Soviética durante la Segunda Guerra Mundial?","Stalin","Se quedó en el poder hasta su muerte, en 1953.","Lenin","Trotski","Jrushchov","Molotov"],
+["H","¿Quién fue el último líder de la Unión Soviética?","Mijaíl Gorbachov","Dimitió el 25 de diciembre de 1991.","Borís Yeltsin","Leonid Brézhnev","Yuri Andrópov","Konstantín Chernenko"],
+["H","¿En qué año llegó el ser humano a la Luna?","1969","Con el Apolo 11.","1965","1967","1971","1973"],
+["H","¿Qué astronauta del Apolo 11 no llegó a pisar la Luna?","Michael Collins","Se quedó en órbita mientras bajaban Armstrong y Aldrin.","Buzz Aldrin","Jim Lovell","Alan Shepard","John Glenn"],
+["C","¿Quién fue el primer ser humano en viajar al espacio?","Yuri Gagarin","El 12 de abril de 1961. El vuelo duró 108 minutos.","Neil Armstrong","Alan Shepard","Valentina Tereshkova","Alexéi Leónov"],
+["C","¿Cómo se llamaba la perra que los soviéticos mandaron al espacio?","Laika","Viajó en el Sputnik 2, en 1957.","Belka","Strelka","Kudryavka II","Sputnika"],
+["H","¿En qué ciudad asesinaron a John F. Kennedy?","Dallas","El 22 de noviembre de 1963.","Houston","Washington","Nueva York","Chicago"],
+["H","¿Qué presidente de Estados Unidos dimitió por el caso Watergate?","Richard Nixon","En 1974. Es el único que ha dimitido.","Gerald Ford","Lyndon B. Johnson","Ronald Reagan","Jimmy Carter"],
+["H","¿Quién fue el primer presidente de Estados Unidos?","George Washington","Desde 1789 hasta 1797.","Thomas Jefferson","Abraham Lincoln","John Adams","Benjamin Franklin"],
+["H","¿Qué país regaló a Estados Unidos la Estatua de la Libertad?","Francia","La estructura interior es de Gustave Eiffel.","Reino Unido","Italia","Países Bajos","España"],
+["H","¿Qué presidente estadounidense proclamó la emancipación de los esclavos?","Abraham Lincoln","Entró en vigor en 1863.","Ulysses S. Grant","Andrew Jackson","Thomas Jefferson","Theodore Roosevelt"],
+["H","¿Cuántos años estuvo preso Nelson Mandela?","27 años","Salió en 1990 y fue presidente en 1994.","12 años","17 años","22 años","37 años"],
+["H","¿Contra qué imperio luchó Gandhi por la independencia de la India?","El Imperio británico","La India se independizó en 1947.","El Imperio francés","El Imperio otomano","El Imperio portugués","El Imperio japonés"],
+["H","¿Qué dinastía china levantó la mayor parte de la Gran Muralla que vemos hoy?","La dinastía Ming","Los tramos más antiguos son muy anteriores.","La dinastía Han","La dinastía Tang","La dinastía Qing","La dinastía Song"],
+["H","¿Qué emperador chino se enterró con un ejército de terracota?","Qin Shi Huang","Lo encontraron unos campesinos en 1974.","Kublai Kan","Puyi","Kangxi","Han Wudi"],
+["H","¿Quién fundó el Imperio mongol?","Gengis Kan","Su nombre de nacimiento era Temuyín.","Kublai Kan","Atila","Tamerlán","Ogodei"],
+["H","¿Qué mercader veneciano contó sus viajes a la corte de Kublai Kan?","Marco Polo","Dictó el libro a un compañero de celda en Génova.","Cristóbal Colón","Américo Vespucio","Juan Caboto","Nicolás de Conti"],
+["H","¿Qué pueblo construyó Machu Picchu?","Los incas","En el siglo XV.","Los mayas","Los aztecas","Los olmecas","Los toltecas"],
+["H","¿Cuál era la capital del Imperio azteca?","Tenochtitlan","Estaba donde hoy está Ciudad de México.","Teotihuacán","Chichén Itzá","Cuzco","Palenque"],
+["H","¿Quién conquistó el Imperio inca?","Francisco Pizarro","Capturó a Atahualpa en 1532.","Hernán Cortés","Diego de Almagro","Pedro de Valdivia","Vasco Núñez de Balboa"],
+["H","¿Quién lideraba la expedición que empezó la primera vuelta al mundo?","Fernando de Magallanes","Murió en Filipinas, a mitad de viaje.","Vasco da Gama","Francis Drake","Américo Vespucio","Bartolomé Díaz"],
+["H","¿Quién completó la primera vuelta al mundo tras morir Magallanes?","Juan Sebastián Elcano","Era de Getaria. Volvieron 18 hombres en la nao Victoria.","Andrés de Urdaneta","Miguel López de Legazpi","Juan de la Cosa","Vasco Núñez de Balboa"],
+["H","¿Qué tratado repartió el mundo entre Castilla y Portugal?","El Tratado de Tordesillas","Se firmó en 1494.","El Tratado de Utrecht","El Tratado de Versalles","La Paz de Westfalia","El Tratado de los Pirineos"],
+["H","¿En qué año empezó la Guerra Civil española?","1936","Terminó el 1 de abril de 1939.","1931","1934","1939","1941"],
+["H","¿En qué año murió Franco?","1975","El 20 de noviembre.","1969","1973","1977","1981"],
+["H","¿En qué año se aprobó en referéndum la Constitución española?","1978","El 6 de diciembre.","1975","1976","1981","1986"],
+["H","¿Quién entró a tiros en el Congreso español el 23 de febrero de 1981?","Antonio Tejero","Los agujeros de bala siguen en el techo.","Jaime Milans del Bosch","Alfonso Armada","Manuel Gutiérrez Mellado","Luis Carrero Blanco"],
+["H","¿Quién fue el primer presidente del Gobierno elegido en democracia tras Franco?","Adolfo Suárez","Ganó las elecciones de junio de 1977.","Felipe González","Leopoldo Calvo-Sotelo","Santiago Carrillo","Carlos Arias Navarro"],
+["H","¿Qué ciudad vasca bombardeó la Legión Cóndor en abril de 1937?","Gernika","Picasso pintó el cuadro ese mismo año.","Bilbao","Durango","San Sebastián","Vitoria"],
+["D","¿En qué año se celebraron los Juegos Olímpicos de Barcelona?","1992","Ese año también fue la Expo de Sevilla.","1988","1990","1996","1982"],
+["H","¿Quién fue el último rey musulmán de Granada?","Boabdil","Entregó la ciudad el 2 de enero de 1492.","Almanzor","Abderramán III","Yusuf I","Al-Mutamid"],
+["H","¿En qué año llegaron los musulmanes a la península ibérica?","711","Con Táriq, que dio nombre a Gibraltar.","476","622","1085","1212"],
+["H","¿Cuál era el nombre real del Cid Campeador?","Rodrigo Díaz de Vivar","Murió en Valencia en 1099.","Fernán González","Guzmán el Bueno","Gonzalo Fernández de Córdoba","Alvar Fáñez"],
+["H","¿Qué rey español mandó construir El Escorial?","Felipe II","Tardó unos 21 años en construirse.","Carlos V","Felipe III","Fernando el Católico","Carlos III"],
+["H","¿Contra qué país envió Felipe II la Armada Invencible?","Inglaterra","En 1588. Las tormentas hicieron el resto.","Francia","Países Bajos","Portugal","El Imperio otomano"],
+["H","¿De quién era hija Juana la Loca?","De los Reyes Católicos","Y fue la madre de Carlos V.","De Carlos V","De Enrique IV","De Felipe II","De Juan II"],
+["H","¿Qué dinastía reinaba en España antes de los Borbones?","Los Austrias","Acabó con Carlos II, que murió en 1700 sin hijos.","Los Trastámara","Los Saboya","Los Jimena","Los Orange"],
+["H","¿Qué general cartaginés cruzó los Alpes con elefantes?","Aníbal","Para atacar Roma, en el 218 a. C.","Asdrúbal","Amílcar","Escipión","Magón"],
+["H","¿Qué ciudad celtíbera resistió años a Roma, hasta el 133 a. C.?","Numancia","Está al lado de Soria.","Sagunto","Tartessos","Ampurias","Cartago Nova"],
+["H","¿Qué esclavo y gladiador lideró una gran rebelión contra Roma?","Espartaco","Entre el 73 y el 71 a. C.","Crixo","Viriato","Vercingétorix","Cómodo"],
+["H","¿En qué día del calendario romano asesinaron a Julio César?","En los idus de marzo","El 15 de marzo del 44 a. C.","En las calendas de enero","En las nonas de julio","En los idus de agosto","En las calendas de abril"],
+["H","¿Cómo se llama la piedra que permitió descifrar los jeroglíficos?","La piedra de Rosetta","Está en el Museo Británico.","El código de Hammurabi","La estela de Merneptah","El obelisco de Luxor","La piedra de Palermo"],
+["H","¿De qué faraón descubrió la tumba Howard Carter en 1922?","Tutankamón","Reinó de niño y murió con unos 18 o 19 años.","Ramsés II","Keops","Akenatón","Seti I"],
+["H","¿Quién fue maestro de Alejandro Magno?","Aristóteles","Que a su vez fue alumno de Platón.","Sócrates","Platón","Pitágoras","Diógenes"],
+["H","¿Qué ciudad griega era famosa por su educación militar desde niños?","Esparta","La agogé empezaba a los siete años.","Atenas","Corinto","Tebas","Delfos"],
+["D","¿Qué distancia recorre un maratón, inspirado en una batalla griega?","42,195 kilómetros","La batalla de Maratón fue en el 490 a. C.","40 kilómetros","38,5 kilómetros","41,295 kilómetros","45 kilómetros"],
+["H","¿Qué enfermedad mató a buena parte de Europa en el siglo XIV?","La peste negra","Murió entre un tercio y la mitad de la población.","La viruela","El cólera","La gripe española","El tifus"],
+["H","¿Cuánto duró la guerra de los Cien Años?","116 años","De 1337 a 1453, con treguas.","100 años","99 años","87 años","130 años"],
+["H","¿Qué heroína francesa murió en la hoguera en Ruan?","Juana de Arco","En 1431, con unos 19 años.","Leonor de Aquitania","María Antonieta","Catalina de Médici","Carlota Corday"],
+["H","¿Cuántas esposas tuvo Enrique VIII de Inglaterra?","Seis","Mandó decapitar a dos.","Dos","Tres","Cuatro","Ocho"],
+["H","¿Quién clavó, según la tradición, 95 tesis en la puerta de una iglesia?","Martín Lutero","En Wittenberg, en 1517.","Juan Calvino","Erasmo de Róterdam","Tomás Moro","Enrique VIII"],
+["H","¿Quién inventó la imprenta de tipos móviles en Europa?","Johannes Gutenberg","Hacia 1450, en Maguncia.","Aldo Manucio","Leonardo da Vinci","William Caxton","Alberto Durero"],
+["C","¿Qué científico fue juzgado por la Inquisición por decir que la Tierra gira alrededor del Sol?","Galileo Galilei","En 1633. Pasó el resto de su vida en arresto domiciliario.","Nicolás Copérnico","Johannes Kepler","Isaac Newton","Tycho Brahe"],
+["H","¿En qué año se hundió el Titanic?","1912","En su primer viaje.","1898","1905","1918","1923"],
+["H","¿En qué año fue el accidente nuclear de Chernóbil?","1986","El 26 de abril, en la actual Ucrania.","1979","1983","1989","1991"],
+["H","¿Cómo se apellidaba la última dinastía de zares de Rusia?","Románov","Nicolás II y su familia fueron ejecutados en 1918.","Habsburgo","Rúrikovich","Hohenzollern","Orlov"],
+["H","¿Qué místico siberiano se ganó la confianza de la última zarina?","Rasputín","Fue asesinado en diciembre de 1916.","Lenin","Potemkin","Yusúpov","Kérenski"],
+["H","¿Quién lideró la revolución que triunfó en Cuba el 1 de enero de 1959?","Fidel Castro","Batista huyó esa misma noche.","Raúl Castro","Fulgencio Batista","José Martí","Camilo Cienfuegos"],
+["H","¿En qué país nació el Che Guevara?","Argentina","Nació en Rosario y murió en Bolivia.","Cuba","Bolivia","Chile","Uruguay"],
+["H","¿A quién derrocó Pinochet en Chile en 1973?","A Salvador Allende","El 11 de septiembre.","A Eduardo Frei","A Patricio Aylwin","A Juan Domingo Perón","A Jorge Alessandri"],
+["H","¿Qué revolución de 1974 acabó con la dictadura en Portugal?","La Revolución de los Claveles","El 25 de abril.","La Revolución Naranja","La Revolución de Terciopelo","La Primavera de Praga","La Revolución de las Rosas"],
+["H","¿En qué se dividió Checoslovaquia en 1993?","República Checa y Eslovaquia","Se le llamó el divorcio de terciopelo.","Hungría y Eslovaquia","República Checa y Eslovenia","Croacia y Eslovenia","Moravia y Polonia"],
+["H","¿Qué mujer fue primera ministra británica entre 1979 y 1990?","Margaret Thatcher","La apodaban la Dama de Hierro.","Theresa May","Isabel II","Indira Gandhi","Barbara Castle"],
+["C","¿Quién fue la primera persona en ganar dos premios Nobel?","Marie Curie","Uno de Física y otro de Química.","Albert Einstein","Linus Pauling","Ernest Rutherford","Niels Bohr"],
+["C","¿Quién descubrió la penicilina?","Alexander Fleming","En 1928, por un cultivo contaminado con moho.","Louis Pasteur","Robert Koch","Edward Jenner","Santiago Ramón y Cajal"],
+["H","¿Qué matemático ayudó a descifrar la máquina Enigma de los nazis?","Alan Turing","Trabajaba en Bletchley Park.","John von Neumann","Charles Babbage","Albert Einstein","Kurt Gödel"],
+["G","¿Qué canal une el mar Rojo con el Mediterráneo?","El canal de Suez","Se inauguró en 1869.","El canal de Panamá","El canal de Corinto","El canal de Kiel","El estrecho del Bósforo"],
+["H","¿Qué dos bandos se enfrentaron en la guerra civil de Estados Unidos?","La Unión y la Confederación","El Norte y el Sur, de 1861 a 1865.","Los Patriotas y los Casacas Rojas","Los Federales y los Realistas","Las Colonias y la Corona","Los Yankees y los Leales"],
+["H","¿Qué pueblo nórdico llegó a América unos 500 años antes que Colón?","Los vikingos","Hay restos en Terranova, Canadá.","Los sajones","Los celtas","Los hunos","Los francos"],
+["H","¿Qué territorio vendió Rusia a Estados Unidos en 1867?","Alaska","Por 7,2 millones de dólares.","Hawái","California","Luisiana","Florida"],
+["H","¿Cuándo entraron en circulación los billetes y monedas de euro?","En 2002","El 1 de enero.","En 1999","En 2000","En 2004","En 1997"],
+["D","¿Qué selección ganó el Mundial de fútbol de 2026?","España","1-0 a Argentina en la prórroga.","Argentina","Francia","Brasil","Inglaterra"],
+["D","¿Quién marcó el gol de la final del Mundial de 2026?","Ferran Torres","En el minuto 106.","Lamine Yamal","Mikel Oyarzabal","Dani Olmo","Nico Williams"],
+["D","¿Quién fue el máximo goleador del Mundial de 2026?","Kylian Mbappé","Con 10 goles.","Erling Haaland","Lionel Messi","Harry Kane","Lamine Yamal"],
+["E","¿Qué país ganó Eurovisión 2026?","Bulgaria","Dara, con «Bangaranga». Fue su primera victoria.","Israel","Rumanía","Suecia","Finlandia"],
+["E","¿En qué ciudad se celebró Eurovisión 2026?","Viena","Austria había ganado en 2025 con JJ.","Ginebra","Basilea","Berlín","Estocolmo"],
+["E","¿Qué película ganó el Óscar a mejor película en 2026?","Una batalla tras otra","De Paul Thomas Anderson.","Los pecadores","Hamnet","Marty Supreme","Sentimental Value"],
+["E","¿Quién ganó el Óscar a mejor actor en 2026?","Michael B. Jordan","Por «Los pecadores».","Timothée Chalamet","Leonardo DiCaprio","Sean Penn","Cillian Murphy"],
+["C","¿Cómo se llamó la misión que en 2026 volvió a llevar astronautas alrededor de la Luna?","Artemis II","Primer viaje tripulado hasta allí desde 1972.","Apolo 18","Orión I","Gemini III","Luna 26"],
+["H","¿Quién ganó el Nobel de la Paz de 2026?","Navi Pillay","Jurista sudafricana, antes al frente de Derechos Humanos en la ONU.","Donald Trump","Greta Thunberg","Volodímir Zelenski","António Guterres"],
+["H","¿Quién ganó el Nobel de la Paz de 2025?","María Corina Machado","Líder opositora venezolana.","Donald Trump","Narges Mohammadi","Malala Yousafzai","Juan Guaidó"],
+["D","¿Qué equipo ganó la Champions de 2026?","El Paris Saint-Germain","Al Arsenal, en los penaltis.","El Arsenal","El Real Madrid","El Bayern de Múnich","El Barcelona"],
+["D","¿Quién ganó el Tour de Francia de 2026?","Tadej Pogačar","Fue su quinto Tour e igualó el récord.","Jonas Vingegaard","Remco Evenepoel","Isaac del Toro","Primož Roglič"],
+["H","¿Qué nombre eligió el papa que sucedió a Francisco?","León XIV","Robert Prevost, nacido en Chicago. Elegido en mayo de 2025.","Juan Pablo III","Benedicto XVII","Francisco II","Pío XIII"],
+["H","¿De qué museo robaron joyas de la corona francesa en octubre de 2025?","Del Louvre","Tardaron menos de ocho minutos.","Del Museo de Orsay","Del Palacio de Versalles","Del Centro Pompidou","Del Museo Rodin"],
+["H","¿Qué día de 2025 se quedó España sin luz?","El 28 de abril","El apagón afectó también a Portugal.","El 28 de marzo","El 15 de abril","El 12 de mayo","El 3 de junio"],
+["G","¿Cuál es el país más poblado del mundo?","La India","Superó a China en 2023.","China","Estados Unidos","Indonesia","Pakistán"],
+["G","¿Cuál es el país más grande del mundo?","Rusia","Tiene once husos horarios.","Canadá","China","Estados Unidos","Brasil"],
+["G","¿Cuál es el país más pequeño del mundo?","Ciudad del Vaticano","Menos de medio kilómetro cuadrado.","Mónaco","San Marino","Liechtenstein","Malta"],
+["G","¿Cuál es la capital de Australia?","Canberra","Ni Sídney ni Melbourne: se construyó para no elegir entre las dos.","Sídney","Melbourne","Perth","Brisbane"],
+["G","¿Cuál es la capital de Turquía?","Ankara","Lo es desde 1923.","Estambul","Esmirna","Antalya","Bursa"],
+["C","¿Cuántos huesos tiene un adulto?","206","Un bebé nace con bastantes más, que luego se fusionan.","186","196","226","306"],
+["C","¿Cuántos corazones tiene un pulpo?","Tres","Y la sangre azul.","Uno","Dos","Cinco","Ocho"],
+["C","¿Cuál es el planeta más grande del sistema solar?","Júpiter","Caben más de mil Tierras dentro.","Saturno","Neptuno","Urano","La Tierra"],
+["A","¿Quién pintó «La noche estrellada»?","Vincent van Gogh","Desde un sanatorio en Saint-Rémy, en 1889.","Claude Monet","Paul Gauguin","Paul Cézanne","Edvard Munch"],
+["A","¿En qué museo está «Las meninas»?","En el Museo del Prado","Velázquez lo pintó en 1656.","En el Museo Reina Sofía","En el Museo Thyssen","En el Louvre","En el Museo de Bellas Artes de Sevilla"],
+["A","¿Quién escribió «Cien años de soledad»?","Gabriel García Márquez","Se publicó en 1967.","Mario Vargas Llosa","Julio Cortázar","Isabel Allende","Juan Rulfo"],
+["A","¿Quién pintó el techo de la Capilla Sixtina?","Miguel Ángel","Entre 1508 y 1512, y él se consideraba escultor.","Rafael","Leonardo da Vinci","Botticelli","Caravaggio"],
+["C","¿Qué metal es líquido a temperatura ambiente?","El mercurio","Se congela a unos 39 grados bajo cero.","El plomo","El estaño","El zinc","La plata"],
+["G","¿Qué país tiene más islas del mundo?","Suecia","Más de 200.000, casi todas deshabitadas.","Indonesia","Filipinas","Grecia","Japón"],
+["H","¿En qué país se inventó el papel?","China","Hace unos dos mil años.","Egipto","La India","Japón","Persia"],
+["E","¿Qué grupo cantaba «Bohemian Rhapsody»?","Queen","Dura casi seis minutos y salió en 1975.","Led Zeppelin","Pink Floyd","The Rolling Stones","Genesis"],
+["E","¿Quién dirigió «Tiburón», «E.T.» y «Parque Jurásico»?","Steven Spielberg","«Tiburón» se estrenó en 1975.","George Lucas","James Cameron","Ridley Scott","Robert Zemeckis"],
+["E","¿De qué ciudad inglesa eran los Beatles?","Liverpool","Tocaron casi 300 veces en The Cavern.","Mánchester","Londres","Birmingham","Leeds"],
+["E","¿Qué actor hacía de Jack en «Titanic»?","Leonardo DiCaprio","Ganó su primer Óscar mucho después, por «El renacido».","Brad Pitt","Matt Damon","Johnny Depp","Tom Cruise"],
+["E","¿Cómo se llama el continente ficticio donde transcurre casi todo «Juego de tronos»?","Poniente","Westeros en la versión original.","Essos","Rocadragón","Invernalia","Valyria"],
+["E","¿Qué cantante lanzó «Thriller»?","Michael Jackson","Suele citarse como el disco más vendido de la historia.","Prince","Stevie Wonder","Lionel Richie","Madonna"],
+["E","¿En qué ciudad ficticia viven los Simpson?","Springfield","La serie empezó en 1989.","Quahog","South Park","Shelbyville","Hawkins"],
+["E","¿Quién dirigió «Mujeres al borde de un ataque de nervios»?","Pedro Almodóvar","Es de 1988.","Fernando Trueba","Alejandro Amenábar","Álex de la Iglesia","Luis García Berlanga"],
+["E","¿Qué profesor de química fabrica droga en «Breaking Bad»?","Walter White","Lo interpreta Bryan Cranston.","Jesse Pinkman","Saul Goodman","Hank Schrader","Gustavo Fring"],
+["E","¿Qué cantante española publicó «El mal querer»?","Rosalía","En 2018. Era su trabajo de fin de estudios.","Aitana","Lola Índigo","Bebe","Amaia"],
+["E","¿Cómo se llama la cafetería de «Friends»?","Central Perk","Es un juego de palabras con Central Park.","MacLaren's","Monk's Café","Café Nervosa","Luke's"],
+["E","¿De qué color es la pastilla que elige Neo en «Matrix»?","Roja","La azul lo habría devuelto a su vida normal.","Azul","Verde","Negra","Blanca"],
+["E","¿De qué pintor son las caretas de «La casa de papel»?","Salvador Dalí","La canción que popularizó la serie fue «Bella ciao».","Pablo Picasso","Joan Miró","Diego Velázquez","Francisco de Goya"],
+["E","¿Quién interpretó a Vito Corleone en «El padrino»?","Marlon Brando","Rechazó el Óscar que ganó por el papel.","Al Pacino","Robert De Niro","Jack Nicholson","James Caan"],
+["E","¿Qué grupo sueco ganó Eurovisión con «Waterloo»?","ABBA","En 1974.","Roxette","Ace of Base","Boney M.","Europe"],
+["E","¿Cuál fue el primer largometraje de animación de Disney?","Blancanieves y los siete enanitos","Se estrenó en 1937.","Pinocho","Bambi","Dumbo","Fantasía"],
+["E","¿Qué cantante puertorriqueño publicó «Un verano sin ti»?","Bad Bunny","En 2022.","Daddy Yankee","Ozuna","J Balvin","Rauw Alejandro"],
+["E","¿Cómo se llama el vaquero de «Toy Story»?","Woody","Fue el primer largometraje hecho entero por ordenador.","Buzz","Jessie","Andy","Rex"],
+["E","¿Quién compuso la música de «La guerra de las galaxias»?","John Williams","También la de «Indiana Jones» y la de «Tiburón».","Hans Zimmer","Ennio Morricone","Danny Elfman","Howard Shore"],
+["E","¿Qué cantante es conocida como la Reina del Soul?","Aretha Franklin","Suya es la versión famosa de «Respect».","Whitney Houston","Tina Turner","Diana Ross","Nina Simone"],
+["E","¿En qué país se rodó casi toda la trilogía de «El señor de los anillos»?","Nueva Zelanda","La dirigió Peter Jackson.","Irlanda","Escocia","Islandia","Canadá"],
+["E","¿Qué cantante colombiana puso voz al «Waka Waka» del Mundial de 2010?","Shakira","El Mundial fue en Sudáfrica.","Karol G","Jennifer Lopez","Paulina Rubio","Thalía"],
+["E","¿Qué película coreana ganó el Óscar a mejor película en 2020?","Parásitos","Fue la primera de habla no inglesa en conseguirlo.","Oldboy","Train to Busan","Minari","La doncella"],
+["E","¿Quién dirigió «Psicosis»?","Alfred Hitchcock","La sangre de la ducha era sirope de chocolate.","Stanley Kubrick","Orson Welles","Billy Wilder","Roman Polanski"],
+["C","¿Cuál es el símbolo químico del oro?","Au","Viene del latín «aurum».","Ag","Or","Fe","Go"],
+["C","¿Qué gas absorben las plantas para hacer la fotosíntesis?","Dióxido de carbono","Y liberan oxígeno.","Oxígeno","Nitrógeno","Metano","Hidrógeno"],
+["C","¿Cuál es el animal más grande que ha existido, que se sepa?","La ballena azul","Puede llegar a unos 30 metros.","El mamut","El megalodón","El diplodocus","El cachalote"],
+["C","¿Quién formuló la teoría de la relatividad?","Albert Einstein","El Nobel, en cambio, se lo dieron por el efecto fotoeléctrico.","Isaac Newton","Niels Bohr","Max Planck","Stephen Hawking"],
+["C","¿Qué planeta es el más cercano al Sol?","Mercurio","Aun así, Venus es más caliente.","Venus","Marte","La Tierra","Júpiter"],
+["C","¿Cuál es el órgano más grande del cuerpo humano?","La piel","En un adulto ronda los dos metros cuadrados.","El hígado","El intestino","El pulmón","El cerebro"],
+["C","¿Cuál es el único mamífero capaz de volar de verdad?","El murciélago","Las ardillas voladoras solo planean.","La ardilla voladora","El ornitorrinco","El lémur","El petauro del azúcar"],
+["C","¿Cuántas patas tiene una araña?","Ocho","Por eso no es un insecto.","Seis","Diez","Doce","Catorce"],
+["C","¿Quién escribió «El origen de las especies»?","Charles Darwin","Se publicó en 1859.","Gregor Mendel","Alfred Russel Wallace","Jean-Baptiste Lamarck","Carlos Linneo"],
+["C","¿Cuánto tarda la luz del Sol en llegar a la Tierra?","Unos ocho minutos","Algo más de 8 minutos y 20 segundos.","Unos ocho segundos","Unas ocho horas","Un minuto","Un día"],
+["C","¿Qué órgano produce la insulina?","El páncreas","La insulina regula el azúcar en sangre.","El hígado","El riñón","El bazo","El estómago"],
+["C","¿Cuál es el animal terrestre más rápido?","El guepardo","Puede superar los 100 kilómetros por hora.","El león","La gacela","El caballo","El galgo"],
+["C","¿Qué elemento químico tiene el número atómico 1?","El hidrógeno","Es el más abundante del universo.","El helio","El oxígeno","El carbono","El litio"],
+["C","¿Qué parte de la célula contiene la mayor parte del ADN?","El núcleo","Hay un poco también en las mitocondrias.","El ribosoma","La membrana","El citoplasma","El lisosoma"],
+["C","¿Quién enunció la ley de la gravitación universal?","Isaac Newton","La publicó en 1687.","Galileo Galilei","Albert Einstein","Johannes Kepler","Robert Hooke"],
+["C","¿Cuántos dientes tiene un adulto, con las muelas del juicio?","32","De niños tenemos 20 dientes de leche.","28","30","34","36"],
+["C","¿Qué ave pone el huevo más grande?","El avestruz","Pesa alrededor de kilo y medio.","El emú","El cóndor","El albatros","El pingüino emperador"],
+["C","¿De qué está hecho un diamante?","De carbono","Igual que la mina de un lápiz.","De silicio","De cuarzo","De calcio","De titanio"],
+["G","¿Cuál es la montaña más alta del mundo?","El Everest","8.849 metros.","El K2","El Aconcagua","El Kilimanjaro","El Mont Blanc"],
+["G","¿Cuál es el pico más alto de España?","El Teide","3.715 metros, en Tenerife.","El Mulhacén","El Aneto","El Naranjo de Bulnes","El Moncayo"],
+["G","¿Cuál es el río más caudaloso del mundo?","El Amazonas","Lleva más agua que los siete siguientes juntos.","El Nilo","El Congo","El Yangtsé","El Misisipi"],
+["G","¿Cuál es el río más largo que discurre entero por España?","El Ebro","El Tajo es más largo, pero acaba en Portugal.","El Tajo","El Guadalquivir","El Júcar","El Duero"],
+["G","¿Cuál es la capital de Canadá?","Ottawa","Toronto es la ciudad más poblada.","Toronto","Montreal","Vancouver","Quebec"],
+["G","¿Cuál es la capital de Brasil?","Brasilia","Se inauguró en 1960.","Río de Janeiro","São Paulo","Salvador de Bahía","Belo Horizonte"],
+["G","¿Cuál es la capital de Marruecos?","Rabat","Casablanca es más grande.","Casablanca","Marrakech","Fez","Tánger"],
+["G","¿Cuál es el desierto cálido más grande del mundo?","El Sáhara","Ocupa más de nueve millones de kilómetros cuadrados.","El Gobi","El Kalahari","El de Atacama","El de Arabia"],
+["G","¿Cuál es el océano más grande?","El Pacífico","Ocupa casi un tercio de la superficie del planeta.","El Atlántico","El Índico","El Ártico","El Antártico"],
+["G","¿Qué estrecho separa España de Marruecos?","El de Gibraltar","Unos 14 kilómetros en el punto más estrecho.","El de Ormuz","El de Mesina","El del Bósforo","El de Bering"],
+["G","¿En qué país está Petra?","Jordania","La ciudad está tallada en roca rojiza.","Egipto","Israel","Siria","Arabia Saudí"],
+["G","¿En qué país está el Kilimanjaro?","Tanzania","Es la montaña más alta de África.","Kenia","Etiopía","Uganda","Sudáfrica"],
+["G","¿A qué país pertenece Groenlandia?","A Dinamarca","Es un territorio autónomo del reino.","A Noruega","A Canadá","A Islandia","A Estados Unidos"],
+["G","¿Qué país tiene forma de bota?","Italia","Y dentro tiene dos países: San Marino y el Vaticano.","Grecia","Portugal","Croacia","Chile"],
+["G","¿Qué capital europea nació al unirse dos ciudades separadas por el Danubio?","Budapest","Buda y Pest se unieron en 1873.","Viena","Praga","Bucarest","Belgrado"],
+["G","¿Cuál es la comunidad autónoma más extensa de España?","Castilla y León","Es más grande que Portugal.","Andalucía","Castilla-La Mancha","Aragón","Extremadura"],
+["G","¿Cuál es el lago más profundo del mundo?","El lago Baikal","Está en Siberia y supera los 1.600 metros.","El lago Victoria","El lago Titicaca","El lago Superior","El lago Tanganica"],
+["G","¿Cuál es la capital de Nueva Zelanda?","Wellington","Auckland es la más poblada.","Auckland","Christchurch","Queenstown","Dunedin"],
+["G","¿Con qué dos países limita Andorra?","España y Francia","Sus dos copríncipes son el presidente francés y el obispo de Urgell.","Francia e Italia","España y Portugal","Francia y Suiza","España e Italia"],
+["G","¿Qué país sudamericano tiene costa en el Pacífico y en el Caribe?","Colombia","Es el único de Sudamérica.","Perú","Ecuador","Venezuela","Chile"],
+["G","¿Cuál es la isla más grande del Mediterráneo?","Sicilia","La segunda es Cerdeña.","Cerdeña","Chipre","Creta","Córcega"],
+["A","¿Quién pintó la «Mona Lisa»?","Leonardo da Vinci","La robaron del Louvre en 1911 y tardó dos años en aparecer.","Rafael","Miguel Ángel","Tiziano","Botticelli"],
+["A","¿Quién escribió «Don Quijote de la Mancha»?","Miguel de Cervantes","La primera parte es de 1605.","Lope de Vega","Francisco de Quevedo","Calderón de la Barca","Luis de Góngora"],
+["A","¿Cómo se llama el caballo de don Quijote?","Rocinante","El burro de Sancho se conoce como el rucio.","Babieca","Bucéfalo","Pegaso","Clavileño"],
+["A","¿Quién escribió «Romeo y Julieta»?","William Shakespeare","Transcurre en Verona.","Christopher Marlowe","Charles Dickens","Oscar Wilde","Molière"],
+["A","¿En qué museo está el «Guernica»?","En el Reina Sofía","Antes estuvo décadas en el MoMA de Nueva York.","En el Prado","En el Thyssen","En el Guggenheim de Bilbao","En el Museo Picasso de Málaga"],
+["A","¿Quién pintó «El grito»?","Edvard Munch","Era noruego e hizo varias versiones.","Vincent van Gogh","Gustav Klimt","Egon Schiele","Vasili Kandinski"],
+["A","¿Quién pintó «La persistencia de la memoria», la de los relojes blandos?","Salvador Dalí","En 1931. Es mucho más pequeña de lo que la gente cree.","Joan Miró","René Magritte","Pablo Picasso","Max Ernst"],
+["A","¿Qué arquitecto diseñó la Sagrada Familia?","Antoni Gaudí","Murió en 1926, atropellado por un tranvía.","Lluís Domènech i Montaner","Santiago Calatrava","Josep Puig i Cadafalch","Rafael Moneo"],
+["A","¿Quién escribió «1984»?","George Orwell","De ahí viene el Gran Hermano.","Aldous Huxley","Ray Bradbury","H. G. Wells","Philip K. Dick"],
+["A","¿Quién escribió «La casa de Bernarda Alba»?","Federico García Lorca","La terminó en 1936, poco antes de que lo asesinaran.","Ramón del Valle-Inclán","Antonio Machado","Miguel Hernández","Rafael Alberti"],
+["A","¿Quién esculpió el «David» que está en Florencia?","Miguel Ángel","Mide más de cinco metros.","Donatello","Bernini","Leonardo da Vinci","Benvenuto Cellini"],
+["A","¿Quién pintó «El nacimiento de Venus»?","Sandro Botticelli","Está en los Uffizi, en Florencia.","Rafael","Tiziano","Leonardo da Vinci","Fra Angelico"],
+["A","¿Quién pintó «Los fusilamientos del 3 de mayo»?","Francisco de Goya","Está en el Prado.","Diego Velázquez","El Greco","Joaquín Sorolla","José de Ribera"],
+["A","¿Quién escribió «La Odisea», según la tradición?","Homero","Cuenta el regreso de Ulises a Ítaca.","Virgilio","Sófocles","Heródoto","Ovidio"],
+["A","¿Qué detective creó Arthur Conan Doyle?","Sherlock Holmes","Vivía en el 221B de Baker Street.","Hércules Poirot","Auguste Dupin","Philip Marlowe","Padre Brown"],
+["A","¿Quién escribió «Frankenstein»?","Mary Shelley","Lo empezó con 18 años.","Bram Stoker","Edgar Allan Poe","Emily Brontë","Robert Louis Stevenson"],
+["A","¿En qué se despierta convertido Gregor Samsa en «La metamorfosis»?","En un insecto","La escribió Franz Kafka.","En un perro","En un lobo","En un cuervo","En una rata"],
+["A","¿Qué pintora mexicana es famosa por sus autorretratos?","Frida Kahlo","Estuvo casada con Diego Rivera.","Tamara de Lempicka","Georgia O'Keeffe","Tarsila do Amaral","Maruja Mallo"],
+["A","¿Quién escribió «Orgullo y prejuicio»?","Jane Austen","Se publicó en 1813 sin su nombre.","Charlotte Brontë","Virginia Woolf","George Eliot","Emily Brontë"],
+["A","¿Qué escritora creó al detective Hércules Poirot?","Agatha Christie","También a Miss Marple.","Patricia Highsmith","P. D. James","Dorothy L. Sayers","Donna Leon"],
+["A","¿Qué movimiento artístico fundaron Picasso y Braque?","El cubismo","Hacia 1907.","El surrealismo","El impresionismo","El futurismo","El expresionismo"],
+["A","¿Quién pintó «El jardín de las delicias»?","El Bosco","Está en el Prado.","Pieter Brueghel el Viejo","Jan van Eyck","Rubens","El Greco"],
+["A","¿Quién escribió «El principito»?","Antoine de Saint-Exupéry","Era aviador y desapareció en un vuelo en 1944.","Julio Verne","Victor Hugo","Albert Camus","Roald Dahl"],
+["A","¿Qué arquitecto diseñó el Guggenheim de Bilbao?","Frank Gehry","Se inauguró en 1997.","Norman Foster","Zaha Hadid","Renzo Piano","Santiago Calatrava"],
+["D","¿Cuántos jugadores de cada equipo hay en la pista en baloncesto?","Cinco","En la NBA y en la FIBA.","Cuatro","Seis","Siete","Once"],
+["D","¿Quién ganó 14 veces Roland Garros?","Rafa Nadal","La primera, en 2005.","Roger Federer","Novak Djokovic","Björn Borg","Carlos Alcaraz"],
+["D","¿Quién tiene el récord del mundo de los 100 metros lisos?","Usain Bolt","9,58 segundos, en Berlín en 2009.","Carl Lewis","Tyson Gay","Yohan Blake","Noah Lyles"],
+["D","¿Qué selección ha ganado más Mundiales de fútbol masculino?","Brasil","Tiene cinco.","Alemania","Italia","Argentina","Francia"],
+["D","¿En qué ciudad se celebraron los primeros Juegos Olímpicos modernos?","Atenas","En 1896.","París","Londres","Roma","Olimpia"],
+["D","¿En qué ciudad fueron los Juegos Olímpicos de 2024?","París","La ceremonia de apertura fue en el Sena.","Londres","Tokio","Los Ángeles","Río de Janeiro"],
+["D","¿Quién marcó el gol de España en la final del Mundial de 2010?","Andrés Iniesta","En el minuto 116, contra Países Bajos.","Fernando Torres","David Villa","Xavi Hernández","Cesc Fàbregas"],
+["D","¿Cuántos anillos tiene el símbolo olímpico?","Cinco","Representan la unión de los cinco continentes.","Cuatro","Seis","Siete","Ocho"],
+["D","¿En qué deporte destacó Michael Phelps?","Natación","Ganó 28 medallas olímpicas, 23 de oro.","Atletismo","Gimnasia","Remo","Ciclismo"],
+["D","¿Cuántas casillas tiene un tablero de ajedrez?","64","Ocho por ocho.","36","49","81","100"],
+["D","¿Qué pieza del ajedrez puede saltar por encima de otras?","El caballo","Se mueve en forma de L.","El alfil","La torre","La dama","El peón"],
+["D","¿Qué piloto español ganó dos Mundiales de Fórmula 1?","Fernando Alonso","En 2005 y 2006, con Renault.","Carlos Sainz","Pedro de la Rosa","Marc Gené","Jaime Alguersuari"],
+["D","¿Con qué equipo de la NBA ganó Michael Jordan sus seis anillos?","Chicago Bulls","Entre 1991 y 1998.","Los Angeles Lakers","Boston Celtics","Washington Wizards","Miami Heat"],
+["D","¿En qué ciudad se corren los sanfermines?","Pamplona","Empiezan el 6 de julio.","Zaragoza","Logroño","Valencia","Teruel"],
+["D","¿Qué selección ganó el Mundial femenino de fútbol de 2023?","España","1-0 a Inglaterra, con gol de Olga Carmona.","Inglaterra","Estados Unidos","Suecia","Japón"],
+["D","¿Qué color de maillot lleva el líder del Tour de Francia?","Amarillo","En el Giro es rosa y en la Vuelta, rojo.","Rosa","Rojo","Verde","Blanco"],
+["D","¿Cuántas cartas tiene una baraja de póquer, sin comodines?","52","Trece de cada palo.","40","48","54","56"],
+["D","¿Qué bebida lleva ron, menta, lima, azúcar y soda?","El mojito","Es de Cuba.","La caipiriña","El daiquiri","La piña colada","El margarita"],
+["D","¿En qué deporte se puede hacer un «hole in one»?","En el golf","Es meter la bola en el hoyo de un solo golpe.","En el béisbol","En el billar","En el baloncesto","En el críquet"],
+["D","¿De qué país es originario el judo?","De Japón","Lo creó Jigoro Kano en 1882.","De China","De Corea","De Tailandia","De Brasil"],
+["D","¿Qué torneo de Grand Slam de tenis se juega sobre hierba?","Wimbledon","Los otros tres son Australia, Roland Garros y el US Open.","Roland Garros","El US Open","El Open de Australia","El Masters de Madrid"],
+["D","¿Qué ingrediente principal lleva el hummus?","Garbanzos","Con tahini, limón y ajo.","Lentejas","Judías blancas","Berenjena","Guisantes"],
+["A","¿Quién ganó el Nobel de Literatura de 2026?","Anne Carson","Poeta y ensayista canadiense.","Haruki Murakami","Margaret Atwood","Can Xue","Gerald Murnane"],
+["A","¿Qué escritor húngaro ganó el Nobel de Literatura de 2025?","László Krasznahorkai","Es el autor de «Tango satánico».","Imre Kertész","Sándor Márai","Péter Esterházy","Milan Kundera"],
+["E","¿Qué película ganó el Goya a mejor película en 2026?","Los domingos","La dirigió Alauda Ruiz de Azúa.","Sirat","La infiltrada","El 47","As bestas"],
+["E","¿Quién ganó el Óscar a mejor actriz en 2026?","Jessie Buckley","Por «Hamnet».","Emma Stone","Mikey Madison","Cate Blanchett","Amy Madigan"],
+["E","¿Con qué canción ganó Bulgaria Eurovisión 2026?","Bangaranga","La cantó Dara.","Michelle","Choke Me","Wasted Love","Espresso Macchiato"],
+["D","¿Quién ganó el Balón de Oro masculino de 2026?","Harry Kane","Mbappé fue segundo y Lamine Yamal, tercero.","Kylian Mbappé","Lamine Yamal","Ousmane Dembélé","Rodri"],
+["D","¿Quién ganó el Mundial de Fórmula 1 de 2026?","Kimi Antonelli","Con 20 años es el campeón más joven de la historia.","Max Verstappen","Lewis Hamilton","Lando Norris","George Russell"],
+["D","¿Quién fue elegido mejor jugador del Mundial de 2026?","Rodri","España ganó el torneo.","Lionel Messi","Kylian Mbappé","Pedri","Erling Haaland"],
+["D","¿Qué español ganó un oro en los Juegos de Invierno de 2026?","Oriol Cardona","En esquí de montaña. Fue el primer oro invernal español desde 1972.","Quim Salarich","Regino Hernández","Javier Fernández","Lucas Eguibar"],
+["D","¿Qué país lideró el medallero de los Juegos de Invierno de 2026?","Noruega","Con 18 oros.","Estados Unidos","Italia","Alemania","Suecia"],
+["C","¿Qué se vio en España el 12 de agosto de 2026?","Un eclipse total de Sol","Cruzó el país desde Galicia hasta Baleares.","Una aurora boreal","El cometa Halley","Un eclipse total de Luna","Un tránsito de Venus"],
+["C","¿Quién fue la primera mujer en viajar a las inmediaciones de la Luna?","Christina Koch","Con Artemis II, en abril de 2026.","Valentina Tereshkova","Sally Ride","Peggy Whitson","Sunita Williams"],
+["C","¿En qué océano amerizó la nave de Artemis II?","En el Pacífico","Frente a San Diego, en California.","En el Atlántico","En el Índico","En el Ártico","En el Antártico"],
+["G","¿En qué estado de Estados Unidos se jugó la final del Mundial de 2026?","Nueva Jersey","En East Rutherford, muy cerca de Nueva York.","California","Texas","Florida","Georgia"],
+["G","¿Qué país acogió los Juegos Olímpicos de Invierno de 2026?","Italia","En Milán y Cortina d'Ampezzo.","Suiza","Francia","Austria","Noruega"],
+["H","¿Qué presidente fue capturado por Estados Unidos en enero de 2026?","Nicolás Maduro","Delcy Rodríguez asumió el poder en Venezuela.","Miguel Díaz-Canel","Daniel Ortega","Gustavo Petro","Evo Morales"]
 ];
 // Orden de cada ronda, con el color del fondo.
 const G=[['E','Entretenimiento','#b3226b'],['H','Historia','#875700'],['C','Ciencia y naturaleza','#1a6b3a'],['G','Geografía','#1756a8'],['A','Arte y literatura','#6b3fa0'],['D','Deportes y ocio','#bf400d']];
 const $=i=>document.getElementById(i),K='trivial-amigos';
-let s={v:2,o:[],start:0,h:[],hide:false},open=false,arm=0;
+// h: opción elegida en cada pregunta (0 = la correcta, 1-4 = falsas, -1 = pasan). shown: la última ya está resuelta en pantalla.
+let s={v:3,o:[],start:0,h:[],first:0,shown:false},arm=0,ord=[];
+const at=()=>s.start+s.h.length-(s.shown?1:0);
 // Elige al azar entre las menos usadas de la categoría que toca: no repite hasta agotarlas.
-const fill=()=>{const pos=s.start+s.h.length;while(s.o.length<=pos){
+const fill=()=>{while(s.o.length<=at()){
   const c=G[(s.o.length-s.start)%6][0],n=i=>s.o.filter(x=>x===i).length,l=Q.map((_,i)=>i).filter(i=>Q[i][0]===c),m=Math.min(...l.map(n)),k=l.filter(i=>n(i)===m);
   s.o.push(k[Math.random()*k.length|0])}};
-const load=d=>{if(!d||!Array.isArray(d.o)||!Array.isArray(d.h))return;s=d;if(s.v!==2){s.o=s.o.slice(0,s.start+s.h.length);s.v=2}};
+// Las partidas de versiones anteriores empiezan de cero, sin repetir las preguntas ya vistas.
+const load=d=>{if(!d||!Array.isArray(d.o)||!Array.isArray(d.h))return;
+  if(d.v===3)s=d;else{const p=(d.start||0)+d.h.length;s={v:3,o:d.o.slice(0,p),start:p,h:[],first:0,shown:false}}};
+// Orden de las opciones fijo para cada pregunta, aunque se recargue.
+const mix=seed=>{const o=[0,1,2,3,4];let r=seed*7919+13;for(let i=4;i>0;i--){r=(r*1103515245+12345)%2147483648;const j=(r>>>8)%(i+1);[o[i],o[j]]=[o[j],o[i]]}return o};
 const pie=c=>`<svg viewBox="-52 -52 104 104" aria-hidden="true"><circle r="51" fill="#fff"/>${G.map((g,i)=>{const p=a=>[46*Math.sin(a*Math.PI/3),-46*Math.cos(a*Math.PI/3)].map(x=>x.toFixed(1)).join(' ');return`<path d="M0 0L${p(i)}A46 46 0 0 1 ${p(i+1)}Z" fill="${g[2]}" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity="${i===c?1:.22}"/>`}).join('')}</svg>`;
 const wedge=(i)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M38 76V96H30M62 76V96H70" fill="none" stroke="#22100c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g fill="${C[i]}">${S[i]}</g><g fill="#fff"><circle cx="39" cy="46" r="9"/><circle cx="61" cy="46" r="9"/></g><g fill="#22100c"><circle cx="41" cy="44" r="4.500"/><circle cx="63" cy="44" r="4.500"/></g><path d="M40 62Q50 72 60 62" fill="none" stroke="#22100c" stroke-width="4" stroke-linecap="round"/></svg>`;
-$('pod').innerHTML=P.map((p,i)=>`<button id="p${i}">${wedge(i)}<span class="st" style="background:${C[i]}"><i>${p}</i><strong>0</strong></span></button>`).join('');
+$('pod').innerHTML=T.map((t,i)=>`<button id="t${i}"><span class="duo">${wedge(t[1])}${wedge(t[2])}</span><span class="st"><span><b>${t[0]}</b>${P[t[1]]} y ${P[t[2]]}</span><strong>0</strong></span></button>`).join('');
 const draw=()=>{
   fill();
-  const pts=P.map((_,i)=>s.h.filter(x=>x===i).length),top=Math.max(...pts,5),[k,q,a,x]=Q[s.o[s.start+s.h.length]],c=G.findIndex(g=>g[0]===k);
-  P.forEach((p,i)=>{const b=$('p'+i),t=b.querySelector('.st');t.style.height=`calc(72px + (100% - 166px) * ${pts[i]/top})`;t.querySelector('strong').textContent=pts[i];b.setAttribute('aria-label',`Punto para ${p}. Lleva ${pts[i]}`)});
+  // Recorre la partida: acierto suma y sigue; fallo cambia de equipo.
+  const pts=[0,0];let turn=s.first,who=turn,run=0;
+  for(const x of s.h){who=turn;if(x===0){pts[turn]++;run++}else{turn=1-turn;run=0}}
+  const play=s.shown?who:turn,pick=s.shown?s.h[s.h.length-1]:null,pos=at(),qi=s.o[pos],r=Q[qi],c=G.findIndex(g=>g[0]===r[0]),op=[r[2],...r.slice(4)],fresh=!s.h.length;
+  ord=mix(qi+pos);
   document.documentElement.style.setProperty('--cat',G[c][2]);
-  $('n').textContent=`· ronda ${(s.h.length/6|0)+1}`;
-  $('pie').innerHTML=pie(c);$('cat').textContent=G[c][1];
-  $('undo').disabled=!s.h.length;
-  $('hide').textContent=s.hide?'Mostrar respuestas':'Tapar respuestas';$('hide').setAttribute('aria-pressed',s.hide);
-  $('q').textContent=q;$('a').innerHTML=s.hide&&!open?'<b>Toca para ver la respuesta</b>':`<b>${a}</b><span>${x}</span>`;
+  $('n').textContent=`· ronda ${((pos-s.start)/6|0)+1}`;$('pie').innerHTML=pie(c);$('cat').textContent=G[c][1];$('q').textContent=r[1];
+  $('ops').innerHTML=ord.map((o,i)=>{const k=!s.shown?'':o===0?'ok':o===pick?'ko':'off';return`<button id="o${i}" class="${k}" ${s.shown?'disabled':''}><i>${'ABCDE'[i]}</i><span>${op[o]}</span>${k==='ok'?'<em>Correcta</em>':k==='ko'?'<em>Fallo</em>':''}</button>`}).join('');
+  ord.forEach((o,i)=>$('o'+i).onclick=()=>answer(o));
+  const other=T[1-play][0],me=T[play][0];
+  $('msg').innerHTML=s.shown?`<b>${pick===0?`¡Punto para ${me}!`:`Turno para ${other}`}</b>${r[3]}`:`<b>Responden ${me}</b>${fresh?`Toca a ${other} si empiezan ellos.`.replace('ellos',play?'ellos':'ellas'):run?`Racha de ${run}`:'Siguen hasta que fallen'}`;
+  $('next').textContent=s.shown?'Siguiente':'Pasamos';$('next').className=s.shown?'go':'';
+  const top=Math.max(...pts,8);
+  T.forEach((t,i)=>{const b=$('t'+i),z=b.querySelector('.st');b.className=i===play?'on':'';b.disabled=!fresh;z.style.height=`${64+58*pts[i]/top}px`;z.querySelector('strong').textContent=pts[i]});
+  $('undo').disabled=fresh;
   try{localStorage.setItem(K,JSON.stringify(s))}catch{}
 };
 const disarm=()=>{arm=0;$('new').textContent='Nueva partida'};
-const mark=i=>{s.h.push(i);open=false;disarm();draw()};
-const undo=()=>{if(s.h.length){s.h.pop();open=true;disarm();draw()}};
-P.forEach((_,i)=>$('p'+i).onclick=()=>mark(i));
-$('none').onclick=()=>mark(-1);$('undo').onclick=undo;
-$('a').onclick=()=>{if(s.hide){open=!open;draw()}};
-$('hide').onclick=()=>{s.hide=!s.hide;open=false;draw()};
+const answer=o=>{if(s.shown)return;s.h.push(o);s.shown=true;disarm();draw();$('next').focus({preventScroll:true})};
+const next=()=>{if(!s.shown)return answer(-1);s.shown=false;draw();scrollTo(0,0)};
+const undo=()=>{if(s.h.length){s.h.pop();s.shown=false;disarm();draw()}};
+$('next').onclick=next;$('undo').onclick=undo;
+T.forEach((_,i)=>$('t'+i).onclick=()=>{if(!s.h.length){s.first=i;draw()}});
 $('new').onclick=()=>{if(s.h.length&&!arm){arm=1;$('new').textContent='¿Seguro? Borra puntos';setTimeout(disarm,3500);return}
-  s.start+=s.h.length;s.h=[];s.o=s.o.slice(0,s.start);open=false;disarm();draw()};
-addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(/^[1-4]$/.test(e.key))mark(e.key-1);else if(e.key==='0')mark(-1);else if(e.key==='z')undo()});
+  s.start+=s.h.length;s.h=[];s.shown=false;s.o=s.o.slice(0,s.start);disarm();draw()};
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const i='abcde'.indexOf(e.key.toLowerCase());
+  if(/^[1-5]$/.test(e.key))answer(ord[e.key-1]);else if(i>=0&&e.key.length===1)answer(ord[i]);else if(e.key==='z')undo()});
 const boot=d=>{try{load(JSON.parse(localStorage.getItem(K)))}catch{}load(d);draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>s);
 hot?.ready?hot.ready(boot):boot(hot?.data);
