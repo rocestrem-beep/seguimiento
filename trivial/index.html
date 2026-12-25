@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Trivial entre amigos</title>
+<meta name="claude:search" content="Juego de preguntas tipo trivial para cuatro jugadores, en español, sobre todo de historia, con actualidad y cultura general mezcladas. Una persona lee la pregunta y la respuesta, y toca al personaje de quien ha acertado para sumarle un punto y pasar a la siguiente. Fondo rojo y cuatro personajes sobre un podio que crece. Quiz, concurso, marcador.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#c9301c;--deep:#8f1a0c;--ink:#fff;--card:#fff;--cink:#2a0d08}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#7d1a0d;--deep:#4a0d05;--card:#ffe9e2}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#7d1a0d;--deep:#4a0d05;--card:#ffe9e2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Familjen Grotesk",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
+#app{min-height:100%;display:flex;flex-direction:column;max-width:1000px;margin:auto;padding:8px 16px 0}
+header{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap}
+h1{font-size:18px;margin:0 auto 0 0}
+header button{padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+header button:disabled{opacity:.5;cursor:default}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,3vh,28px);padding:16px 0}
+#q{font-weight:700;font-size:clamp(27px,5vw,50px);line-height:1.08;margin:0;text-wrap:balance}
+#a{display:block;width:100%;text-align:left;background:var(--card);color:var(--cink);border-radius:14px;padding:16px 20px;min-height:104px}
+#a b{display:block;font-size:clamp(23px,3.6vw,34px);line-height:1.15}
+#a span{display:block;margin-top:6px}
+.ask{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ask p{margin:0;font-weight:700;font-size:18px}
+#none{border:2px solid #fff;border-radius:99px;padding:0 20px;font-weight:700;flex:none}
+#pod{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;height:clamp(230px,36vh,330px)}
+#pod button{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+#pod svg{width:min(88px,90%);display:block;flex:none;transition:transform .15s}
+#pod button:hover svg{transform:translateY(-6px)}
+#pod button:active svg{transform:translateY(-16px)}
+.st{width:100%;border-radius:10px 10px 0 0;color:#22100c;padding-top:8px;line-height:1.15;transition:height .35s;overflow:hidden}
+.st strong{display:block;font-size:34px;line-height:1;margin-top:2px}
+.st i{font-style:normal;font-weight:700;font-size:clamp(14px,4vw,20px)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="app">
+<header><h1>Trivial <span id="n"></span></h1>
+<button id="hide" aria-pressed="false">Tapar respuestas</button><button id="undo">Deshacer</button><button id="new">Nueva partida</button></header>
+<main><p id="q" aria-live="polite"></p><button id="a"></button>
+<div class="ask"><p id="who">¿Quién ha acertado?</p><button id="none">Nadie</button></div></main>
+<div id="pod"></div>
+</div>
+<script>
+{
+const P=['Arcaitz','Miquel','Andrea','Sonia'],C=['#ffd23f','#7fd6ff','#ffb3d1','#b9f0a5'];
+const S=['<rect x="14" y="14" width="72" height="66" rx="14"/>','<circle cx="50" cy="46" r="37"/>','<path d="M50 6Q56 6 60 14L90 70Q94 82 82 82H18Q6 82 10 70L40 14Q44 6 50 6Z"/>','<path d="M50 8C62 8 66 18 66 22 78 18 90 28 88 42 86 52 80 54 78 55 86 66 78 80 66 80 56 80 52 76 50 74 48 76 44 80 34 80 22 80 14 66 22 55 20 54 14 52 12 42 10 28 22 18 34 22 34 18 38 8 50 8Z"/>'];
+// [pregunta, respuesta, dato extra]. Añade siempre al final para no desordenar partidas guardadas.
+const Q=[
+["¿En qué año cayó el Muro de Berlín?","1989","La noche del 9 de noviembre."],
+["¿Qué ciudad se llamó antes Bizancio y Constantinopla?","Estambul","Fue capital del Imperio romano de Oriente durante más de mil años."],
+["¿Quién fue el primer emperador romano?","Augusto","Julio César nunca llegó a ser emperador."],
+["¿En qué año llegó Colón a América?","1492","El mismo año de la toma de Granada."],
+["¿Qué reina de Egipto tuvo hijos con Julio César y con Marco Antonio?","Cleopatra VII","Era de una dinastía de origen macedonio."],
+["¿Qué volcán sepultó Pompeya?","El Vesubio","En el año 79."],
+["¿En qué isla nació Napoleón?","Córcega","Nació en Ajaccio en 1769."],
+["¿En qué isla murió Napoleón?","Santa Elena","Desterrado en mitad del Atlántico Sur, en 1821."],
+["¿En qué batalla fue derrotado Napoleón definitivamente?","Waterloo","En 1815, en la actual Bélgica."],
+["¿Qué rey francés fue guillotinado durante la Revolución?","Luis XVI","En enero de 1793. María Antonieta, en octubre."],
+["¿Qué se conmemora en Francia el 14 de julio?","La toma de la Bastilla","Ocurrió en 1789. La prisión solo tenía siete presos."],
+["¿Con el asesinato de quién se desencadenó la Primera Guerra Mundial?","El archiduque Francisco Fernando de Austria","En Sarajevo, el 28 de junio de 1914."],
+["¿Qué país invadió Alemania para que empezara la Segunda Guerra Mundial en Europa?","Polonia","El 1 de septiembre de 1939."],
+["¿Cómo se llamó en clave el desembarco de Normandía?","Operación Overlord","El desembarco en sí era la operación Neptuno."],
+["¿Sobre qué dos ciudades japonesas se lanzaron bombas atómicas?","Hiroshima y Nagasaki","El 6 y el 9 de agosto de 1945."],
+["¿Quién dirigía la Unión Soviética durante la Segunda Guerra Mundial?","Stalin","Se quedó en el poder hasta su muerte, en 1953."],
+["¿Quién fue el último líder de la Unión Soviética?","Mijaíl Gorbachov","Dimitió el 25 de diciembre de 1991."],
+["¿En qué año llegó el ser humano a la Luna?","1969","Con el Apolo 11."],
+["¿Qué astronauta del Apolo 11 no llegó a pisar la Luna?","Michael Collins","Se quedó en órbita mientras bajaban Armstrong y Aldrin."],
+["¿Quién fue el primer ser humano en viajar al espacio?","Yuri Gagarin","El 12 de abril de 1961. El vuelo duró 108 minutos."],
+["¿Cómo se llamaba la perra que los soviéticos mandaron al espacio?","Laika","Viajó en el Sputnik 2, en 1957."],
+["¿En qué ciudad asesinaron a John F. Kennedy?","Dallas","El 22 de noviembre de 1963."],
+["¿Qué presidente de Estados Unidos dimitió por el caso Watergate?","Richard Nixon","En 1974. Es el único que ha dimitido."],
+["¿Quién fue el primer presidente de Estados Unidos?","George Washington","Desde 1789 hasta 1797."],
+["¿Qué país regaló a Estados Unidos la Estatua de la Libertad?","Francia","La estructura interior es de Gustave Eiffel."],
+["¿Qué presidente estadounidense proclamó la emancipación de los esclavos?","Abraham Lincoln","Entró en vigor en 1863."],
+["¿Cuántos años estuvo preso Nelson Mandela: 17, 27 o 37?","27 años","Salió en 1990 y fue presidente en 1994."],
+["¿Contra qué imperio luchó Gandhi por la independencia de la India?","El Imperio británico","La India se independizó en 1947."],
+["¿Qué dinastía china levantó la mayor parte de la Gran Muralla que vemos hoy?","La dinastía Ming","Los tramos más antiguos son muy anteriores."],
+["¿Qué emperador chino se enterró con un ejército de terracota?","Qin Shi Huang","Lo encontraron unos campesinos en 1974."],
+["¿Quién fundó el Imperio mongol?","Gengis Kan","Su nombre de nacimiento era Temuyín."],
+["¿Qué mercader veneciano contó sus viajes a la corte de Kublai Kan?","Marco Polo","Dictó el libro a un compañero de celda en Génova."],
+["¿Qué pueblo construyó Machu Picchu?","Los incas","En el siglo XV."],
+["¿Cuál era la capital del Imperio azteca?","Tenochtitlan","Estaba donde hoy está Ciudad de México."],
+["¿Quién conquistó el Imperio inca?","Francisco Pizarro","Capturó a Atahualpa en 1532."],
+["¿Quién lideraba la expedición que empezó la primera vuelta al mundo?","Fernando de Magallanes","Murió en Filipinas, a mitad de viaje."],
+["¿Quién completó la primera vuelta al mundo tras morir Magallanes?","Juan Sebastián Elcano","Era de Getaria. Volvieron 18 hombres en la nao Victoria."],
+["¿Qué tratado repartió el mundo entre Castilla y Portugal?","El Tratado de Tordesillas","Se firmó en 1494."],
+["¿En qué año empezó la Guerra Civil española?","1936","Terminó el 1 de abril de 1939."],
+["¿En qué año murió Franco?","1975","El 20 de noviembre."],
+["¿En qué año se aprobó en referéndum la Constitución española?","1978","El 6 de diciembre."],
+["¿Quién entró a tiros en el Congreso español el 23 de febrero de 1981?","Antonio Tejero","Los agujeros de bala siguen en el techo."],
+["¿Quién fue el primer presidente del Gobierno elegido en democracia tras Franco?","Adolfo Suárez","Ganó las elecciones de junio de 1977."],
+["¿Qué ciudad vasca bombardeó la Legión Cóndor en abril de 1937?","Gernika","Picasso pintó el cuadro ese mismo año."],
+["¿En qué año se celebraron los Juegos Olímpicos de Barcelona?","1992","Ese año también fue la Expo de Sevilla."],
+["¿Quién fue el último rey musulmán de Granada?","Boabdil","Entregó la ciudad el 2 de enero de 1492."],
+["¿En qué año llegaron los musulmanes a la península ibérica?","711","Con Táriq, que dio nombre a Gibraltar."],
+["¿Cuál era el nombre real del Cid Campeador?","Rodrigo Díaz de Vivar","Murió en Valencia en 1099."],
+["¿Qué rey español mandó construir El Escorial?","Felipe II","Tardó unos 21 años en construirse."],
+["¿Contra qué país envió Felipe II la Armada Invencible?","Inglaterra","En 1588. Las tormentas hicieron el resto."],
+["¿De quién era hija Juana la Loca?","De los Reyes Católicos","Y fue la madre de Carlos V."],
+["¿Qué dinastía reinaba en España antes de los Borbones?","Los Austrias, o Habsburgo","Acabó con Carlos II, que murió en 1700 sin hijos."],
+["¿Qué general cartaginés cruzó los Alpes con elefantes?","Aníbal","Para atacar Roma, en el 218 a. C."],
+["¿Qué ciudad celtíbera resistió años a Roma, hasta el 133 a. C.?","Numancia","Está al lado de Soria."],
+["¿Qué esclavo y gladiador lideró una gran rebelión contra Roma?","Espartaco","Entre el 73 y el 71 a. C."],
+["¿En qué día del calendario romano asesinaron a Julio César?","En los idus de marzo","El 15 de marzo del 44 a. C."],
+["¿Cómo se llama la piedra que permitió descifrar los jeroglíficos?","La piedra de Rosetta","Está en el Museo Británico."],
+["¿De qué faraón descubrió la tumba Howard Carter en 1922?","Tutankamón","Reinó de niño y murió con unos 18 o 19 años."],
+["¿Quién fue maestro de Alejandro Magno?","Aristóteles","Que a su vez fue alumno de Platón."],
+["¿Qué ciudad griega era famosa por su educación militar desde niños?","Esparta","La agogé empezaba a los siete años."],
+["¿Qué distancia recorre un maratón, inspirado en una batalla griega?","42,195 kilómetros","La batalla de Maratón fue en el 490 a. C."],
+["¿Qué enfermedad mató a buena parte de Europa en el siglo XIV?","La peste negra","Murió entre un tercio y la mitad de la población."],
+["¿Cuánto duró la guerra de los Cien Años?","116 años","De 1337 a 1453, con treguas."],
+["¿Qué heroína francesa murió en la hoguera en Ruan?","Juana de Arco","En 1431, con unos 19 años."],
+["¿Cuántas esposas tuvo Enrique VIII de Inglaterra?","Seis","Mandó decapitar a dos."],
+["¿Quién clavó, según la tradición, 95 tesis en la puerta de una iglesia?","Martín Lutero","En Wittenberg, en 1517."],
+["¿Quién inventó la imprenta de tipos móviles en Europa?","Johannes Gutenberg","Hacia 1450, en Maguncia."],
+["¿Qué científico fue juzgado por la Inquisición por decir que la Tierra gira alrededor del Sol?","Galileo Galilei","En 1633. Pasó el resto de su vida en arresto domiciliario."],
+["¿En qué año se hundió el Titanic?","1912","En su primer viaje."],
+["¿En qué año fue el accidente nuclear de Chernóbil?","1986","El 26 de abril, en la actual Ucrania."],
+["¿Cómo se apellidaba la última dinastía de zares de Rusia?","Románov","Nicolás II y su familia fueron ejecutados en 1918."],
+["¿Qué místico siberiano se ganó la confianza de la última zarina?","Rasputín","Fue asesinado en diciembre de 1916."],
+["¿Qué revolución triunfó en Cuba el 1 de enero de 1959?","La Revolución cubana de Fidel Castro","Batista huyó esa misma noche."],
+["¿En qué país nació el Che Guevara?","Argentina","Nació en Rosario y murió en Bolivia."],
+["¿A quién derrocó Pinochet en Chile en 1973?","A Salvador Allende","El 11 de septiembre."],
+["¿Qué revolución de 1974 acabó con la dictadura en Portugal?","La Revolución de los Claveles","El 25 de abril."],
+["¿En qué se dividió Checoslovaquia en 1993?","República Checa y Eslovaquia","Se le llamó el divorcio de terciopelo."],
+["¿Qué mujer fue primera ministra británica entre 1979 y 1990?","Margaret Thatcher","La apodaban la Dama de Hierro."],
+["¿Quién fue la primera persona en ganar dos premios Nobel?","Marie Curie","Uno de Física y otro de Química."],
+["¿Quién descubrió la penicilina?","Alexander Fleming","En 1928, por un cultivo contaminado con moho."],
+["¿Qué matemático ayudó a descifrar la máquina Enigma de los nazis?","Alan Turing","Trabajaba en Bletchley Park."],
+["¿Qué canal une el mar Rojo con el Mediterráneo?","El canal de Suez","Se inauguró en 1869."],
+["¿Qué dos bandos se enfrentaron en la guerra civil de Estados Unidos?","La Unión y la Confederación","El Norte y el Sur, de 1861 a 1865."],
+["¿Qué pueblo nórdico llegó a América unos 500 años antes que Colón?","Los vikingos","Hay restos en Terranova, Canadá."],
+["¿Qué territorio vendió Rusia a Estados Unidos en 1867?","Alaska","Por 7,2 millones de dólares."],
+["¿Cuándo entraron en circulación los billetes y monedas de euro?","En 2002","El 1 de enero."],
+["¿Qué selección ganó el Mundial de fútbol de 2026?","España","1-0 a Argentina en la prórroga."],
+["¿Quién marcó el gol de la final del Mundial de 2026?","Ferran Torres","En el minuto 106."],
+["¿Quién fue el máximo goleador del Mundial de 2026?","Kylian Mbappé","Con 10 goles."],
+["¿Qué país ganó Eurovisión 2026?","Bulgaria","Dara, con «Bangaranga». Fue su primera victoria."],
+["¿En qué ciudad se celebró Eurovisión 2026?","Viena","Austria había ganado en 2025 con JJ."],
+["¿Qué película ganó el Óscar a mejor película en 2026?","Una batalla tras otra","De Paul Thomas Anderson."],
+["¿Quién ganó el Óscar a mejor actor en 2026?","Michael B. Jordan","Por «Los pecadores»."],
+["¿Cómo se llamó la misión que en 2026 volvió a llevar astronautas alrededor de la Luna?","Artemis II","Primer viaje tripulado hasta allí desde 1972."],
+["¿Quién ganó el Nobel de la Paz de 2026?","Navi Pillay","Jurista sudafricana, antes al frente de Derechos Humanos en la ONU."],
+["¿Quién ganó el Nobel de la Paz de 2025?","María Corina Machado","Líder opositora venezolana."],
+["¿Qué equipo ganó la Champions de 2026?","El Paris Saint-Germain","Al Arsenal, en los penaltis."],
+["¿Quién ganó el Tour de Francia de 2026?","Tadej Pogačar","Fue su quinto Tour e igualó el récord."],
+["¿Qué nombre eligió el papa que sucedió a Francisco?","León XIV","Robert Prevost, nacido en Chicago. Elegido en mayo de 2025."],
+["¿De qué museo robaron joyas de la corona francesa en octubre de 2025?","Del Louvre","Tardaron menos de ocho minutos."],
+["¿Qué día de 2025 se quedó España sin luz?","El 28 de abril","El apagón afectó también a Portugal."],
+["¿Cuál es el país más poblado del mundo?","La India","Superó a China en 2023."],
+["¿Cuál es el país más grande del mundo?","Rusia","Tiene once husos horarios."],
+["¿Cuál es el país más pequeño del mundo?","Ciudad del Vaticano","Menos de medio kilómetro cuadrado."],
+["¿Cuál es la capital de Australia?","Canberra","Ni Sídney ni Melbourne: se construyó para no elegir entre las dos."],
+["¿Cuál es la capital de Turquía?","Ankara","Lo es desde 1923."],
+["¿Cuántos huesos tiene un adulto?","206","Un bebé nace con bastantes más, que luego se fusionan."],
+["¿Cuántos corazones tiene un pulpo?","Tres","Y la sangre azul."],
+["¿Cuál es el planeta más grande del sistema solar?","Júpiter","Caben más de mil Tierras dentro."],
+["¿Quién pintó «La noche estrellada»?","Vincent van Gogh","Desde un sanatorio en Saint-Rémy, en 1889."],
+["¿En qué museo está «Las meninas»?","En el Museo del Prado","Velázquez lo pintó en 1656."],
+["¿Quién escribió «Cien años de soledad»?","Gabriel García Márquez","Se publicó en 1967."],
+["¿Quién pintó el techo de la Capilla Sixtina?","Miguel Ángel","Entre 1508 y 1512, y él se consideraba escultor."],
+["¿Qué metal es líquido a temperatura ambiente?","El mercurio","Se congela a unos 39 grados bajo cero."],
+["¿Qué país tiene más islas del mundo?","Suecia","Más de 200.000, casi todas deshabitadas."],
+["¿En qué país se inventó el papel?","China","Hace unos dos mil años."]
+];
+const $=i=>document.getElementById(i),K='trivial-amigos';
+const shuf=()=>{const o=Q.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o};
+let s={o:shuf(),start:0,h:[],hide:false},open=false,arm=0;
+const load=d=>{if(d&&Array.isArray(d.o)&&Array.isArray(d.h)){s=d;for(let i=0;i<Q.length;i++)if(!s.o.includes(i))s.o.push(i)}};
+const wedge=(i)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M38 76V96H30M62 76V96H70" fill="none" stroke="#22100c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g fill="${C[i]}">${S[i]}</g><g fill="#fff"><circle cx="39" cy="46" r="9"/><circle cx="61" cy="46" r="9"/></g><g fill="#22100c"><circle cx="41" cy="44" r="4.500"/><circle cx="63" cy="44" r="4.500"/></g><path d="M40 62Q50 72 60 62" fill="none" stroke="#22100c" stroke-width="4" stroke-linecap="round"/></svg>`;
+$('pod').innerHTML=P.map((p,i)=>`<button id="p${i}">${wedge(i)}<span class="st" style="background:${C[i]}"><i>${p}</i><strong>0</strong></span></button>`).join('');
+const draw=()=>{
+  const pts=P.map((_,i)=>s.h.filter(x=>x===i).length),max=Math.max(...pts),pos=s.start+s.h.length,end=pos>=s.o.length,top=Math.max(max,5);
+  P.forEach((p,i)=>{const b=$('p'+i),t=b.querySelector('.st');t.style.height=`calc(72px + (100% - 166px) * ${pts[i]/top})`;t.querySelector('strong').textContent=pts[i];b.disabled=end;b.setAttribute('aria-label',`Punto para ${p}. Lleva ${pts[i]}`)});
+  $('n').textContent=end?'':`· pregunta ${s.h.length+1}`;
+  $('undo').disabled=!s.h.length;$('a').hidden=end;$('none').hidden=end;
+  $('who').textContent=end?'Pulsa «Nueva partida» para volver a mezclar.':'¿Quién ha acertado?';
+  $('hide').textContent=s.hide?'Mostrar respuestas':'Tapar respuestas';$('hide').setAttribute('aria-pressed',s.hide);
+  if(end){const w=P.filter((_,i)=>pts[i]===max);$('q').textContent=!max?'No quedan preguntas.':w.length>1?`Empate a ${max}: ${w.join(', ')}.`:`Gana ${w[0]} con ${max} ${max===1?'punto':'puntos'}.`}
+  else{const [q,a,x]=Q[s.o[pos]],c=s.hide&&!open;$('q').textContent=q;$('a').innerHTML=c?'<b>Toca para ver la respuesta</b>':`<b>${a}</b><span>${x}</span>`}
+  try{localStorage.setItem(K,JSON.stringify(s))}catch{}
+};
+const disarm=()=>{arm=0;$('new').textContent='Nueva partida'};
+const mark=i=>{if(s.start+s.h.length>=s.o.length)return;s.h.push(i);open=false;disarm();draw()};
+const undo=()=>{if(s.h.length){s.h.pop();open=true;disarm();draw()}};
+P.forEach((_,i)=>$('p'+i).onclick=()=>mark(i));
+$('none').onclick=()=>mark(-1);$('undo').onclick=undo;
+$('a').onclick=()=>{if(s.hide){open=!open;draw()}};
+$('hide').onclick=()=>{s.hide=!s.hide;open=false;draw()};
+$('new').onclick=()=>{if(s.h.length&&!arm){arm=1;$('new').textContent='¿Seguro? Borra puntos';setTimeout(disarm,3500);return}
+  s.start+=s.h.length;s.h=[];if(s.o.length-s.start<20){s.o=shuf();s.start=0}open=false;disarm();draw()};
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(/^[1-4]$/.test(e.key))mark(e.key-1);else if(e.key==='0')mark(-1);else if(e.key==='z')undo()});
+const boot=d=>{try{load(JSON.parse(localStorage.getItem(K)))}catch{}load(d);draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>s);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
